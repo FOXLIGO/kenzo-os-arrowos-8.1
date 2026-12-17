@@ -1,0 +1,44 @@
+name: Validate Configs & Build Scripts
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Syntax check Python build scripts
+        run: |
+          python3 -m py_compile scripts/build_slim_sys.py scripts/pack_sdat.py scripts/build_slim_zip.py scripts/sdat2img.py
+          python3 -m py_compile scripts/img2sdat/*.py
+
+      - name: Validate debloat manifest & config LF line endings
+        run: |
+          python3 - <<'EOF'
+          import json, os
+
+          data = json.load(open("configs/debloat_list.json", "r", encoding="utf-8"))
+          assert len(data["rom_bloat_dirs"]) == 50, f"Expected 50 ROM bloat dirs, got {len(data['rom_bloat_dirs'])}"
+          assert len(data["opengapps_setup_bloat_dirs"]) == 10
+
+          text_exts = (".prop", ".rc", ".sh", ".conf", ".ini", ".qcom")
+          checked = 0
+          for root, _, files in os.walk("configs/system"):
+              for fn in files:
+                  if fn.endswith(text_exts):
+                      raw = open(os.path.join(root, fn), "rb").read()
+                      assert b"\r\n" not in raw, f"CRLF detected in {root}/{fn}"
+                      checked += 1
+          assert checked == 9, f"Expected 9 text config overlays, found {checked}"
+          print(f"All checks passed: {checked} LF configs + {len(data['rom_bloat_dirs']) + len(data['opengapps_setup_bloat_dirs'])} debloat entries verified.")
+          EOF

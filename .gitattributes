@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.rc text eol=lf
+*.prop text eol=lf
+*.conf text eol=lf
+*.ini text eol=lf
+*.qcom text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.zip binary
+*.png binary
+*.jpg binary

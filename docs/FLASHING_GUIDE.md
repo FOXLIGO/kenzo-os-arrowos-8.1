@@ -1,0 +1,101 @@
+# Flashing & Setup Guide — Kenzo OS (ArrowOS 8.1)
+
+Supported devices: **Xiaomi Redmi Note 3 (`kenzo`)** & **Redmi Note 3 SE (`kate`)** with an unlocked bootloader and **TWRP Recovery**.
+
+---
+
+## Downloads
+Grab the latest release archive from **[GitHub Releases](../../releases)**:
+- `ArrowOS-8.1-kenzo-FINAL.zip` (`511.30 MiB` / `536,139,796` bytes)
+- `ArrowOS-8.1-kenzo-FINAL.zip.sha256` (`56B0A8DF721A405E022EC3EB331CC0720EBA4239201F2F2C42D1EC793557D3B9`)
+
+Always verify the SHA-256 checksum before flashing!
+
+---
+
+## Option A — Clean Flash (Fresh Install / New Device)
+
+1. **Boot into TWRP Recovery** (`Vol Up + Power`) and decrypt `/data` if prompted.
+2. *(Recommended)* Take a **Boot + System + Data** backup in TWRP first.
+3. Go to **Wipe -> Advanced Wipe** and wipe:
+   - `Dalvik / ART Cache`
+   - `System`
+   - `Data`
+   - `Cache`
+   *(Do **NOT** wipe Internal Storage unless starting completely from zero.)*
+4. Go to **Install** and flash:
+   1. `ArrowOS-8.1-kenzo-FINAL.zip` *(flashes baked `/system` + stock `boot.img`)*
+   2. **OpenGApps ARM64 8.1 Pico** *(if you want Google Play Store & GMS — optional)*
+   3. **Magisk ZIP (v30.7 or compatible)** *(optional, for root)*
+5. Wipe `Cache/Dalvik` if prompted and **Reboot System**.
+   *(First boot runs ~25–35 seconds; `SetupWizard` and unused OpenGApps bloat stay clean.)*
+
+---
+
+## Option B — Dirty Flash (Updating From ArrowOS 8.1 Without Data Loss)
+
+If you are already running ArrowOS 8.1 (with existing apps, logins, Wi-Fi passwords, OpenGApps Pico, and Magisk):
+
+1. Boot into **TWRP** -> decrypt `/data` (required so `addon.d` can access `/data/adb/magisk` and `/sdcard`).
+2. *(Safety)* Create a quick **Boot + System** Nandroid backup before testing.
+3. Go to **Install -> select `ArrowOS-8.1-kenzo-FINAL.zip`**.
+   - `backuptool.sh` preserves `OpenGApps` (`70-gapps.sh`), `hosts` (`50-cm.sh`), and `Magisk` (`99-magisk.sh`).
+   - `updater-script` cleans any `10` unwanted OpenGApps setup/TTS/sync packages right after restore.
+4. *(Recommended Safety)* Queue **Magisk ZIP** right after `FINAL.zip` in TWRP just in case `99-magisk.sh` encounters a timing race on older recoveries.
+5. **Reboot System** — all user apps, logins, Wi-Fi networks, and `/data` settings remain untouched.
+
+---
+
+## Optional Post-Boot `/data` Tweaks (Not Baked in `/system`)
+
+These live user-space settings live inside `/data` (`Settings.Global`, `appops`, `PackageManager`) and complement the ROM well on 3 GB RAM:
+
+### 1. Snappier UI (`0.5x` Animation Scales)
+Enable **Settings -> System -> Developer options** (or run via ADB):
+```bash
+adb shell settings put global window_animation_scale 0.5
+adb shell settings put global transition_animation_scale 0.5
+adb shell settings put global animator_duration_scale 0.5
+```
+
+### 2. Faster Idle Doze (Lower Standby Drain)
+Enters Light Doze after `3` min and Deep Doze quickly without waiting on GPS/motion checks:
+```bash
+adb shell settings put global device_idle_constants \
+  "light_after_inactive_to=180000,light_pre_idle_to=180000,inactive_to=600000,sensing_to=0,locating_to=0,motion_inactive_to=300000,idle_after_inactive_to=300000"
+```
+
+### 3. Restrict Background Churn on Heavy Third-Party Apps
+```bash
+adb shell cmd appops set <package.name> RUN_IN_BACKGROUND ignore
+```
+
+### 4. Profile-Guided ART Compile (`root`)
+Force immediate `speed` compilation on core UI and `speed-profile` on heavy daily apps:
+```bash
+adb shell su -c "cmd package compile -m speed -f com.android.systemui com.android.settings org.lineageos.trebuchet com.android.webview"
+adb shell su -c "cmd package compile -m speed-profile -f com.google.android.youtube com.android.vending"
+```
+
+---
+
+## Rebuilding From Source (Windows + WSL1)
+
+If you want to customize [`configs/system/`](../configs/system/) or [`configs/debloat_list.json`](../configs/debloat_list.json) and rebuild the slim ZIP offline:
+
+1. Extract stock `Arrow-v8.1-kenzo-OFFICIAL-20180901.zip` into `source/` and run `sdat2img.py` to produce `extracted_readonly/system.img`.
+2. Download a compatible **Cromite SystemWebView APK** (`minSdk <= 27`) into `configs/system/app/webview/webview.apk` (see [`configs/system/app/webview/README.md`](../configs/system/app/webview/README.md)).
+3. Inside Ubuntu WSL (`e2fsprogs`, `zerofree`, `brotli`, `python3`):
+   ```bash
+   python3 scripts/build_slim_sys.py
+   python3 scripts/pack_sdat.py
+   python3 scripts/build_slim_zip.py
+   ```
+   Output ZIP is written and CRC-verified at `builds/ArrowOS-8.1-kenzo-FINAL.zip`.
+
+---
+
+## Troubleshooting & Rollback
+- **Roll back anytime:** Boot TWRP (`Vol Up + Power`) -> **Restore** -> select your pre-flash **Boot + System** backup (`~30s`).
+- **Play Store missing after dirty flash:** Flash **OpenGApps ARM64 8.1 Pico** in TWRP (your Google account & app data in `/data` remain intact).
+- **Root missing after dirty flash:** Flash **Magisk ZIP** in TWRP (`99-magisk.sh` failed or `/data` was locked during OTA).

@@ -1,0 +1,57 @@
+# Changelog — Kenzo OS (ArrowOS 8.1)
+
+All notable releases, incremental tuning patches, bug fixes, and final slim image builds for **Xiaomi Redmi Note 3 (`kenzo` / `kate`)**.
+
+---
+
+## v1.0.0 — Final Slim Baked Release (`ArrowOS-8.1-kenzo-FINAL.zip`) · 2026-12-18
+
+**Artifact:** `ArrowOS-8.1-kenzo-FINAL.zip` (`536,139,796` bytes / `511.30 MiB`)  
+**SHA-256:** `56B0A8DF721A405E022EC3EB331CC0720EBA4239201F2F2C42D1EC793557D3B9`
+
+### Highlights
+- **Physically Trimmed & Baked `system.new.dat.br`:**
+  - Switched from runtime `custom_mod/` overlay extraction (`608.00 MiB`) to physically rebuilding `system.img` -> Oreo `v4` `system.new.dat.br` (`524,507,912` bytes via `brotli -q 6`), cutting ZIP size by **`-96.70 MiB`** even with dual-arch Cromite SystemWebView 138 (`275.4 MB`) baked in.
+  - Permanently purged all `50` stock bloat directories (`60` files/symlinks, `62` directories) via `debugfs -w` + `e2fsck -f -y` (`3907/163840 files`, `0.0% non-contiguous`) + `zerofree` (`310,014` free blocks zeroed) + `DONT_CARE` sparse encoding (`erase` chunks).
+  - Restored exact original `uid`, `gid` (`0:2000` on `init.qcom.post_boot.sh`), `mode` (`0600` on `build.prop`), and `security.selinux` extended attributes across all `11` modified `/system` files.
+  - Verified bit-for-bit `sdat2img.py` round-trip SHA-256 match and live TWRP dirty-flash (`RC=0`, `90s`, `70-gapps.sh` & `Magisk 30.7 addon.d` preserved, cold boot `28.1s`).
+- **Clean Updater Script:** Retains `backuptool.sh` (`addon.d` backup/restore for GApps/Magisk), cleans `10` OpenGApps setup/sync/TTS directories if restored on dirty flash, and flashes untouched stock `boot.img` (`10,956,800` bytes).
+
+---
+
+## Development History (`v1` – `patch-v8`)
+
+### `patch-v8` — Zero-Denial Boot Application of CPU Input Boost & VM Tunables
+- **`/system/etc/init/init.arrow.rc`:** Added `on property:sys.post_boot.parsed=1` running in `u:r:init:s0` domain to set `/sys/module/cpu_boost/parameters/input_boost_freq` (`"0:1017600 4:998400"`) and `input_boost_ms` (`40`), eliminating `qti_init_shell` SELinux denials (`0` tunable `avc: denied` on boot).
+- **`/system/vendor/bin/init.qcom.post_boot.sh`:** Removed SELinux-denied `dirty_ratio` and `cpu_boost` writes from `qti_init_shell`; kept `vm.dirty_background_ratio=10`.
+
+### `patch-v7` — Performance, I/O Smoothness, IMS Shutdown & OpenGApps Debloat
+- **`/system/vendor/bin/init.qcom.post_boot.sh` & `/system/build.prop`:**
+  - Set `read_ahead_kb=256` on `mmcblk0`, `dm-0`, and `dm-1`; disabled block `iostats=0` and `add_random=0` (`mmcblk0`, `dm-0`, `dm-1`, `zram0`); set `vm.vfs_cache_pressure=60`.
+  - Added `pm.dexopt.install=speed-profile` and `pm.dexopt.bg-dexopt=speed-profile`.
+- **`/system/vendor/etc/init/hw/init.target.rc`:** Added `disabled` to `service imsqmidaemon`, stopping both `imsqmidaemon` and `imsdatadaemon`.
+- **OpenGApps Setup Debloat (`+10` directories, `60` total):** Purged `GoogleTTS`, `GoogleFeedback`, `GoogleBackupTransport`, `GoogleContactsSyncAdapter`, `GoogleCalendarSyncAdapter`, `CarrierSetup`, `GoogleOneTimeInitializer`, `SetupWizard`, `GmsCoreSetupPrebuilt`, and `GooglePartnerSetup` (keeping `Phonesky`, `PrebuiltGmsCorePix`, `GoogleServicesFramework`, `GooglePackageInstaller`, `ConfigUpdater`, `GoogleExtServices`, and `GoogleExtShared`).
+
+### `patch-v6` — Cromite SystemWebView 138 & CNE/DPM Daemon Removal
+- **`/system/app/webview/webview.apk`:** Upgraded stock Android 8.1 WebView (`67.0.3396.87`, `130.8 MB`) to **Cromite SystemWebView `138.0.7204.169`** (`versionCode=720416901`, `minSdk=26`, `targetSdk=35`, dual-arch `arm64-v8a` + `armeabi-v7a`, 4 KB-aligned).
+- **Telephony / CNE / DPM / IMS Debloat (`+9` ROM directories, `50` ROM bloat total):** Purged `app/QtiTelephonyService`, `priv-app/CNEService`, `priv-app/CarrierConfig`, `priv-app/MmsService`, `priv-app/dpmserviceapp`, `priv-app/ims`, `priv-app/imssettings`, `priv-app/qcrilmsgtunnel`, and `vendor/app/ims`.
+- **Native Daemon Shutdown:** Added `disabled` to `service dpmd` (`/system/etc/init/dpmd.rc`) plus `service cnd` and `service dpmQmiMgr` (`/system/vendor/etc/init/hw/init.qcom.rc`); disabled `persist.dpm.feature=0`, `persist.data.iwlan.enable=false`, and VoLTE/IMS/SIM power-down flags in `build.prop`.
+
+### `patch-v5` — Custom Boot Animation (`Cuts`)
+- **`/system/media/bootanimation.zip`:** Replaced stock ArrowOS boot animation (`3.77 MiB`) with `Cuts` (`142,157` bytes, `600x600`, `35 fps`, `p 0 0 part0`, pure black `#000000` background, Unix LF `desc.txt`, uncompressed `ZIP_STORED`).
+
+### `patch-v4` — 3-Minute Post-Reboot Wi-Fi Delay Fix
+- **Root Cause Fix:** Removed `ro.radio.noril=1` and `ro.use_data_netmgrd=false` (restored `ro.use_data_netmgrd=true` and stock `init.arrow.rc` RIL/QMI flow). Stopping `netmgrd`/QMI on `kenzo` caused a 3-minute delay initializing `wcnss`/Wi-Fi after reboot; keeping stock QMI initialization eliminated the hang completely while keeping telephony/IMS bloat APKs and CNE/DPM daemons disabled.
+
+### `v3` — QMI `qmuxd` Wi-Fi Fix
+- Removed `stop qmuxd` from `init.arrow.rc` because `wcnss_service` requires `qmuxd` over QMI to power up Wi-Fi firmware (`WCN3680B`).
+
+### `v2` — Tighter Background RAM & ZRAM Compression Tuning
+- Set `ro.sys.fw.bg_apps_limit=12` (down from `32` in `v1` and `55` stock) and `persist.cne.feature=0`.
+- Tightened 3 GB LMK `minfree` to `18432,24576,32768,49152,73728,102400` (`72 / 96 / 128 / 192 / 288 / 400 MB`), `vmpressure_file_min=110592`, and `vm.swappiness=80` (down from `100`).
+
+### `v1` — Initial Debloat, ZRAM, Wi-Fi & Thermal Baseline
+- Applied initial `41` ROM debloat removals (`23` Tier-1 + `13` Tier-2 + `5` Dark Mode overlays, retaining all `21` `*Accent` overlays and core IME/launcher/providers).
+- Expanded ZRAM `512 MB` -> `1024 MB` (`fstab.qcom`) with `lz4` compression (`init.qcom.rc`).
+- Lowered idle `scaling_min_freq` from `691.2 / 883.2 MHz` to `400 MHz` on A53 & A72 clusters while retaining `interactive` governor & `[bfq]` (`slice_idle=0`).
+- Tuned `WCNSS_qcom_cfg.ini` (`gEnableBmps=0`, `gChannelBondingMode24GHz=0`, `gChannelBondingMode5GHz=1`, `gEnableMgmtLogging=0`) and smoothed `xo_therm_buf` thermal skin throttling in `thermal-engine.conf`.

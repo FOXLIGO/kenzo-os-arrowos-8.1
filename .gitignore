@@ -1,0 +1,30 @@
+# Local large ROM artifacts, backups, and staging workspaces (excluded from Git)
+source/
+backups/
+extracted_readonly/
+work/
+builds/
+tools/
+.agents/
+PROJECT_STATE.md
+
+# Large binary payloads (>100 MB GitHub limit; distributed via GitHub Releases)
+*.apk
+*.img
+*.simg
+*.dat
+*.br
+*.win
+*.win*
+*.tar.gz
+*.xz
+*.sha256
+*.zip
+!configs/system/media/bootanimation.zip
+
+# Python & OS scratch
+__pycache__/
+*.py[cod]
+*.tmp
+.DS_Store
+Thumbs.db
