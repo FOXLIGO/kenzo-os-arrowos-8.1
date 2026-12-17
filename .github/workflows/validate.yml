@@ -19,17 +19,20 @@ jobs:
 
       - name: Syntax check Python build scripts
         run: |
-          python3 -m py_compile scripts/build_slim_sys.py scripts/pack_sdat.py scripts/build_slim_zip.py scripts/sdat2img.py
+          python3 -m py_compile scripts/build_slim_sys.py scripts/pack_sdat.py scripts/build_slim_zip.py scripts/sdat2img.py kernel/pack_ak3.py
           python3 -m py_compile scripts/img2sdat/*.py
 
-      - name: Validate debloat manifest & config LF line endings
+      - name: Validate debloat manifest, kernel patches & LF line endings
         run: |
           python3 - <<'EOF'
-          import json, os
+          import json, os, glob
 
           data = json.load(open("configs/debloat_list.json", "r", encoding="utf-8"))
           assert len(data["rom_bloat_dirs"]) == 50, f"Expected 50 ROM bloat dirs, got {len(data['rom_bloat_dirs'])}"
           assert len(data["opengapps_setup_bloat_dirs"]) == 10
+
+          patches = sorted(glob.glob("kernel/patches/*.patch"))
+          assert len(patches) == 19, f"Expected 19 kernel patches, got {len(patches)}"
 
           text_exts = (".prop", ".rc", ".sh", ".conf", ".ini", ".qcom")
           checked = 0
@@ -40,5 +43,10 @@ jobs:
                       assert b"\r\n" not in raw, f"CRLF detected in {root}/{fn}"
                       checked += 1
           assert checked == 9, f"Expected 9 text config overlays, found {checked}"
-          print(f"All checks passed: {checked} LF configs + {len(data['rom_bloat_dirs']) + len(data['opengapps_setup_bloat_dirs'])} debloat entries verified.")
+
+          for p in ["kernel/build_kenzo_kernel.sh", "kernel/anykernel3/anykernel.sh", "kernel/lineageos_kenzo_defconfig"] + patches:
+              raw = open(p, "rb").read()
+              assert b"\r\n" not in raw, f"CRLF detected in {p}"
+
+          print(f"All checks passed: {checked} LF ROM configs, {len(patches)} kernel patches, and {len(data['rom_bloat_dirs']) + len(data['opengapps_setup_bloat_dirs'])} debloat entries verified.")
           EOF

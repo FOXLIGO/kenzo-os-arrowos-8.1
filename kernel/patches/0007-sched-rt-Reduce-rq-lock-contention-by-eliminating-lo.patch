@@ -1,0 +1,61 @@
+From c16914ca9aa7125f1436cbafa57d138a00f32385 Mon Sep 17 00:00:00 2001
+From: Tim Chen <tim.c.chen@linux.intel.com>
+Date: Fri, 12 Dec 2014 15:38:12 -0800
+Subject: [PATCH 07/19] sched/rt: Reduce rq lock contention by eliminating
+ locking of non-feasible target
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+This patch adds checks that prevens futile attempts to move rt tasks
+to a CPU with active tasks of equal or higher priority.
+
+This reduces run queue lock contention and improves the performance of
+a well known OLTP benchmark by 0.7%.
+
+Bug: 37474896
+Change-Id: I1cf2775c57297aafd700da473023a60ddea4498e
+(@joel: One of the hunks in this patch was already applied by Srinath in
+commit [1], so dropping that hunk)
+[1] commit 89288d853b2a ("sched/rt: Avoid moving rt task if destination
+CPU does not run low priority task.")
+Signed-off-by: Joel Fernandes <joelaf@google.com>
+Signed-off-by: Tim Chen <tim.c.chen@linux.intel.com>
+Signed-off-by: Peter Zijlstra (Intel) <peterz@infradead.org>
+Cc: Shawn Bohrer <sbohrer@rgmadvisors.com>
+Cc: Suruchi Kadu <suruchi.a.kadu@intel.com>
+Cc: Doug Nelson<doug.nelson@intel.com>
+Cc: Steven Rostedt <rostedt@goodmis.org>
+Cc: Linus Torvalds <torvalds@linux-foundation.org>
+Link: http://lkml.kernel.org/r/1421430374.2399.27.camel@schen9-desk2.jf.intel.com
+Signed-off-by: Ingo Molnar <mingo@kernel.org>
+Signed-off-by: Alex Naidis <alex.naidis@linux.com>
+Signed-off-by: Ícaro Hoff <icarohoff@gmail.com>
+---
+ kernel/sched/rt.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/kernel/sched/rt.c b/kernel/sched/rt.c
+index 5f5bc6be..3e6b86fe 100644
+--- a/kernel/sched/rt.c
++++ b/kernel/sched/rt.c
+@@ -1704,6 +1704,16 @@ static struct rq *find_lock_lowest_rq(struct task_struct *task, struct rq *rq)
+ 
+ 		lowest_rq = cpu_rq(cpu);
+ 
++		if (lowest_rq->rt.highest_prio.curr <= task->prio) {
++			/*
++			 * Target rq has tasks of equal or higher priority,
++			 * retrying does not release any lock and is unlikely
++			 * to yield a different result.
++			 */
++			lowest_rq = NULL;
++			break;
++		}
++
+ 		/* if the prio of this runqueue changed, try again */
+ 		if (double_lock_balance(rq, lowest_rq)) {
+ 			/*
+-- 
+2.34.1
+

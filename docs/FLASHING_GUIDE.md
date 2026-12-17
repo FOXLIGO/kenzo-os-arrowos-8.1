@@ -5,9 +5,9 @@ Supported devices: **Xiaomi Redmi Note 3 (`kenzo`)** & **Redmi Note 3 SE (`kate`
 ---
 
 ## Downloads
-Grab the latest release archive from **[GitHub Releases](../../releases)**:
-- `ArrowOS-8.1-kenzo-FINAL.zip` (`511.30 MiB` / `536,139,796` bytes)
-- `ArrowOS-8.1-kenzo-FINAL.zip.sha256` (`56B0A8DF721A405E022EC3EB331CC0720EBA4239201F2F2C42D1EC793557D3B9`)
+Grab the verified release archives from **[GitHub Releases](../../releases)**:
+- **ROM:** `ArrowOS-8.1-kenzo-FINAL.zip` (`511.30 MiB` / `536,139,796` bytes) + `.sha256` (`56B0A8DF721A405E022EC3EB331CC0720EBA4239201F2F2C42D1EC793557D3B9`)
+- **Custom Kernel (Optional / Recommended):** `Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip` (`12.54 MiB` / `13,153,425` bytes) + `.sha256` (`43AA0471BC697A6FD9DC4B606584E296C0B023491188662BAD3774D46E640557`)
 
 Always verify the SHA-256 checksum before flashing!
 
@@ -27,6 +27,7 @@ Always verify the SHA-256 checksum before flashing!
    1. `ArrowOS-8.1-kenzo-FINAL.zip` *(flashes baked `/system` + stock `boot.img`)*
    2. **OpenGApps ARM64 8.1 Pico** *(if you want Google Play Store & GMS — optional)*
    3. **Magisk ZIP (v30.7 or compatible)** *(optional, for root)*
+   4. `Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip` *(optional custom `-O2` + WireGuard + Westwood+ kernel; auto-preserves Magisk ramdisk)*
 5. Wipe `Cache/Dalvik` if prompted and **Reboot System**.
    *(First boot runs ~25–35 seconds; `SetupWizard` and unused OpenGApps bloat stay clean.)*
 
@@ -41,8 +42,19 @@ If you are already running ArrowOS 8.1 (with existing apps, logins, Wi-Fi passwo
 3. Go to **Install -> select `ArrowOS-8.1-kenzo-FINAL.zip`**.
    - `backuptool.sh` preserves `OpenGApps` (`70-gapps.sh`), `hosts` (`50-cm.sh`), and `Magisk` (`99-magisk.sh`).
    - `updater-script` cleans any `10` unwanted OpenGApps setup/TTS/sync packages right after restore.
-4. *(Recommended Safety)* Queue **Magisk ZIP** right after `FINAL.zip` in TWRP just in case `99-magisk.sh` encounters a timing race on older recoveries.
+4. *(Recommended Safety)* Queue **Magisk ZIP** (and **`Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`**, if using the custom kernel) right after `FINAL.zip` in TWRP.
 5. **Reboot System** — all user apps, logins, Wi-Fi networks, and `/data` settings remain untouched.
+
+---
+
+## Option C — Kernel-Only Flash (Keep Everything Untouched)
+
+Already running ArrowOS 8.1 or Kenzo OS and only want **`Kenzo-OS Kernel v1.0`** (`3.10.108-Kenzo-OS`)?
+
+1. Boot into **TWRP Recovery** -> take a quick **Boot** backup (`64 MB`).
+2. Flash **`Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`**.
+   - Uses AnyKernel3 `split_boot` + `flash_boot` to swap `Image.gz-dtb` in-place while patching and preserving your existing **Magisk 30.7** ramdisk automatically (no Magisk reflash needed).
+3. **Reboot System** — verify **Settings -> System -> About phone -> Kernel version** (`3.10.108-Kenzo-OS-g197e300a`).
 
 ---
 

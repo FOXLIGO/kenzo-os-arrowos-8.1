@@ -1,6 +1,22 @@
 # Changelog — Kenzo OS (ArrowOS 8.1)
 
-All notable releases, incremental tuning patches, bug fixes, and final slim image builds for **Xiaomi Redmi Note 3 (`kenzo` / `kate`)**.
+All notable releases, incremental tuning patches, bug fixes, custom kernel builds, and final slim image builds for **Xiaomi Redmi Note 3 (`kenzo` / `kate`)**.
+
+---
+
+## kernel-v1.0 — Kenzo-OS Custom Kernel (`Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`) · 2026-12-18
+
+**Artifact:** `Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip` (`13,153,425` bytes / `12.54 MiB`)  
+**SHA-256:** `43AA0471BC697A6FD9DC4B606584E296C0B023491188662BAD3774D46E640557`
+
+### Highlights
+- **Upstream Base:** `ArrowOS-Devices/android_kernel_xiaomi_msm8956` (`arrow-8.x` @ `684a9611`), compiled with AOSP `aarch64-linux-android-4.9` (`Foxligo@Kenzo-OS #1`, zero warnings).
+- **Category-A Upgrades (`0` bugs, normal PMIC charging):**
+  - `-O2` kernel-wide speed optimization (`# CONFIG_CC_OPTIMIZE_FOR_SIZE is not set`) + `Makefile` `-Wmaybe-uninitialized` guard + `crypto/` `-O3`.
+  - `TCP Westwood+` default (`westwood reno cubic`) + `MSG_FASTOPEN` (`tcp_fastopen = 1`).
+  - Upgraded **WireGuard `v1.0.20220627`** (`CONFIG_WIREGUARD=y`).
+  - `CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y`, `LZ4`/`LZ4HC` crypto + compress enabled, `CORESIGHT` disabled, `evdev` `kvfree` fix, `uid_sys_stats` negative delta overflow fix, `sched/rt` rq lock contention fix, and `10` `dmesg` spam cuts.
+- **AnyKernel3 (`split_boot` + `flash_boot`):** Flashed cleanly on `efb4e900` (`RC=0`, `13s`), automatically preserving existing `Magisk 30.7` ramdisk (`1,867,186` bytes), cutting cold boot to **`26.53s`**, holding **`26.7°C – 27.2°C`** while USB charging, `0` crashes, `41/41` sensors, `5 GHz` Wi-Fi (`433 Mbps`), Goodix fingerprint, and Bluetooth verified.
 
 ---
 

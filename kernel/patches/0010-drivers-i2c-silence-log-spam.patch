@@ -1,0 +1,27 @@
+From 6607cf3e653b1f53775342fb7ceb44b5914239ac Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Thu, 4 May 2017 23:17:05 -0700
+Subject: [PATCH 10/19] drivers: i2c: silence log spam
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ drivers/i2c/busses/i2c-qup.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/i2c/busses/i2c-qup.c b/drivers/i2c/busses/i2c-qup.c
+index b9508071..32d295f6 100644
+--- a/drivers/i2c/busses/i2c-qup.c
++++ b/drivers/i2c/busses/i2c-qup.c
+@@ -1030,7 +1030,8 @@ qup_i2c_xfer(struct i2c_adapter *adap, struct i2c_msg msgs[], int num)
+ 	pm_runtime_get_sync(dev->dev);
+ 	/* if runtime PM callback was not invoked */
+ 	if (dev->pwr_state != MSM_I2C_PM_ACTIVE) {
+-		dev_info(dev->dev, "Runtime PM-callback was not invoked.\n");
++		dev_printk(KERN_DEBUG, dev->dev,
++			"Runtime PM-callback was not invoked.\n");
+ 		i2c_qup_resume(dev);
+ 	}
+ 
+-- 
+2.34.1
+

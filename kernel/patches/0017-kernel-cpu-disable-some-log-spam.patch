@@ -1,0 +1,29 @@
+From 23038034eb1b1b5ef63abacaa83da987b6767e41 Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Thu, 4 May 2017 22:46:52 -0700
+Subject: [PATCH 17/19] kernel: cpu: disable some log spam
+
+When cores are taken down by msm_performance (like with my battery
+profile), this gets out of control.
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ kernel/cpu.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/cpu.c b/kernel/cpu.c
+index 060858d1..a1f2857d 100644
+--- a/kernel/cpu.c
++++ b/kernel/cpu.c
+@@ -413,7 +413,7 @@ static int __cpuinit _cpu_up(unsigned int cpu, int tasks_frozen)
+ 	ret = __cpu_notify(CPU_UP_PREPARE | mod, hcpu, -1, &nr_calls);
+ 	if (ret) {
+ 		nr_calls--;
+-		printk(KERN_WARNING "%s: attempt to bring up CPU %u failed\n",
++		printk(KERN_DEBUG "%s: attempt to bring up CPU %u failed\n",
+ 				__func__, cpu);
+ 		goto out_notify;
+ 	}
+-- 
+2.34.1
+

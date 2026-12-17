@@ -1,0 +1,25 @@
+From 197e300a0b2ea8f972ce9a176a74fc75d4db3119 Mon Sep 17 00:00:00 2001
+From: Foxligo <322408926+slayergaming47786-cyber@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 03:39:08 +0530
+Subject: [PATCH 19/19] kbuild: disable maybe-uninitialized warnings under -O2
+
+---
+ Makefile | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Makefile b/Makefile
+index 61e9a3f3..40200527 100644
+--- a/Makefile
++++ b/Makefile
+@@ -580,7 +580,7 @@ all: vmlinux
+ ifdef CONFIG_CC_OPTIMIZE_FOR_SIZE
+ KBUILD_CFLAGS	+= -Os $(call cc-disable-warning,maybe-uninitialized,)
+ else
+-KBUILD_CFLAGS	+= -O2
++KBUILD_CFLAGS	+= -O2 $(call cc-disable-warning,maybe-uninitialized,)
+ endif
+ 
+ include $(srctree)/arch/$(SRCARCH)/Makefile
+-- 
+2.34.1
+

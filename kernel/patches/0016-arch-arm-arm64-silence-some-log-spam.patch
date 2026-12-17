@@ -1,0 +1,26 @@
+From 9b5c8b73b632fb055b50f8e728bf7804ba9a3da0 Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Thu, 4 May 2017 22:52:21 -0700
+Subject: [PATCH 16/19] arch: arm/arm64: silence some log spam
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ arch/arm/kernel/topology.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm/kernel/topology.c b/arch/arm/kernel/topology.c
+index 87a523ed..d50a81a9 100644
+--- a/arch/arm/kernel/topology.c
++++ b/arch/arm/kernel/topology.c
+@@ -192,7 +192,7 @@ void update_cpu_power(unsigned int cpu)
+ 
+ 	set_power_scale(cpu, cpu_capacity(cpu) / middle_capacity);
+ 
+-	printk(KERN_INFO "CPU%u: update cpu_power %lu\n",
++	printk(KERN_DEBUG "CPU%u: update cpu_power %lu\n",
+ 		cpu, arch_scale_freq_power(NULL, cpu));
+ }
+ 
+-- 
+2.34.1
+

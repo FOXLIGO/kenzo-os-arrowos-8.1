@@ -1,0 +1,23 @@
+From 985e11840ca8a7a08b7d76f18347de6bcb09b105 Mon Sep 17 00:00:00 2001
+From: klozz <xxx.reptar.rawrr.xxx@gmail.com>
+Date: Thu, 23 Feb 2017 17:49:17 -0600
+Subject: [PATCH 05/19] crypto: use -O3
+
+Signed-off-by: klozz <xxx.reptar.rawrr.xxx@gmail.com>
+---
+ crypto/Makefile | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/crypto/Makefile b/crypto/Makefile
+index f4c1ff4f..966abbd8 100644
+--- a/crypto/Makefile
++++ b/crypto/Makefile
+@@ -109,3 +109,5 @@ obj-$(CONFIG_XOR_BLOCKS) += xor.o
+ obj-$(CONFIG_ASYNC_CORE) += async_tx/
+ obj-$(CONFIG_ASYMMETRIC_KEY_TYPE) += asymmetric_keys/
+ obj-$(CONFIG_CRYPTO_ABLK_HELPER) += ablk_helper.o
++
++ccflags-y := -O3
+-- 
+2.34.1
+

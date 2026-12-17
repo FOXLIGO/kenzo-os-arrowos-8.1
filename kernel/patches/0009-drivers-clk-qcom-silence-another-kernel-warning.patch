@@ -1,0 +1,26 @@
+From f174970053c52043e7069dd0236e297b0a613a13 Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Fri, 5 May 2017 16:52:39 -0700
+Subject: [PATCH 09/19] drivers: clk: qcom: silence another kernel warning
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ drivers/clk/qcom/clock-local2.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/clk/qcom/clock-local2.c b/drivers/clk/qcom/clock-local2.c
+index 35a04b68..dde36970 100644
+--- a/drivers/clk/qcom/clock-local2.c
++++ b/drivers/clk/qcom/clock-local2.c
+@@ -113,7 +113,7 @@ static void rcg_update_config(struct rcg_clk *rcg)
+ 		udelay(1);
+ 	}
+ 
+-	CLK_WARN(&rcg->c, count == 0, "rcg didn't update its configuration.");
++	// CLK_WARN(&rcg->c, count == 0, "rcg didn't update its configuration.");
+ }
+ 
+ static void rcg_on_check(struct rcg_clk *rcg)
+-- 
+2.34.1
+

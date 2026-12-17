@@ -1,0 +1,202 @@
+From ff5ba247523afd037e1b2a4151a2fb69031e5e92 Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Wed, 22 Feb 2017 18:46:16 -0700
+Subject: [PATCH 08/19] Initial dmesg pruning
+
+These are all of the annoying messages on just the stock kernel...
+
+More to follow in future patches!
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ arch/arm/mach-msm/pcie.c        | 8 ++++----
+ drivers/i2c/busses/i2c-msm-v2.c | 9 +++++----
+ drivers/misc/qseecom.c          | 6 +++---
+ drivers/pci/host/pci-msm.c      | 8 ++++----
+ drivers/pci/pci.c               | 2 +-
+ drivers/spmi/qpnp-int.c         | 2 +-
+ kernel/sched/core.c             | 2 +-
+ 7 files changed, 19 insertions(+), 18 deletions(-)
+
+diff --git a/arch/arm/mach-msm/pcie.c b/arch/arm/mach-msm/pcie.c
+index df68585a..a8995a79 100644
+--- a/arch/arm/mach-msm/pcie.c
++++ b/arch/arm/mach-msm/pcie.c
+@@ -1262,7 +1262,7 @@ int msm_pcie_enable(struct msm_pcie_dev_t *dev, u32 options)
+ 
+ 	/* assert PCIe reset link to keep EP in reset */
+ 
+-	PCIE_INFO(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
++	PCIE_DBG(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
+ 		dev->rc_idx);
+ 	gpio_set_value(dev->gpio[MSM_PCIE_GPIO_PERST].num,
+ 				dev->gpio[MSM_PCIE_GPIO_PERST].on);
+@@ -1406,9 +1406,9 @@ int msm_pcie_enable(struct msm_pcie_dev_t *dev, u32 options)
+ 
+ 	if ((val & XMLH_LINK_UP) &&
+ 		msm_pcie_confirm_linkup(dev, false, false)) {
+-		PCIE_INFO(dev, "PCIe RC%d link initialized\n", dev->rc_idx);
++		PCIE_DBG(dev, "PCIe RC%d link initialized\n", dev->rc_idx);
+ 	} else {
+-		PCIE_INFO(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
++		PCIE_DBG(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
+ 			dev->rc_idx);
+ 		gpio_set_value(dev->gpio[MSM_PCIE_GPIO_PERST].num,
+ 			dev->gpio[MSM_PCIE_GPIO_PERST].on);
+@@ -1460,7 +1460,7 @@ void msm_pcie_disable(struct msm_pcie_dev_t *dev, u32 options)
+ 	dev->link_status = MSM_PCIE_LINK_DISABLED;
+ 	dev->power_on = false;
+ 
+-	PCIE_INFO(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
++	PCIE_DBG(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
+ 		dev->rc_idx);
+ 
+ 	gpio_set_value(dev->gpio[MSM_PCIE_GPIO_PERST].num,
+diff --git a/drivers/i2c/busses/i2c-msm-v2.c b/drivers/i2c/busses/i2c-msm-v2.c
+index ba38dc02..3153a3bf 100644
+--- a/drivers/i2c/busses/i2c-msm-v2.c
++++ b/drivers/i2c/busses/i2c-msm-v2.c
+@@ -107,7 +107,7 @@ static void i2c_msm_dbg_dump_diag(struct i2c_msm_ctrl *ctrl,
+ 	}
+ 
+ 	/* dump xfer details */
+-	dev_err(ctrl->dev,
++	dev_printk(KERN_DEBUG, ctrl->dev,
+ 		"%s: msgs(n:%d cur:%d %s) bc(rx:%zu tx:%zu) mode:%s slv_addr:0x%0x MSTR_STS:0x%08x OPER:0x%08x\n",
+ 		str, xfer->msg_cnt, xfer->cur_buf.msg_idx,
+ 		xfer->cur_buf.is_rx ? "rx" : "tx", xfer->rx_cnt, xfer->tx_cnt,
+@@ -1651,7 +1651,7 @@ static int i2c_msm_clk_path_postponed_register(struct i2c_msm_ctrl *ctrl)
+ 		if (ctrl->rsrcs.clk_path_vote.reg_err) {
+ 			/* log a success message if an error msg was logged */
+ 			ctrl->rsrcs.clk_path_vote.reg_err = false;
+-			dev_err(ctrl->dev,
++			dev_printk(KERN_DEBUG, ctrl->dev,
+ 				"msm_bus_scale_register_client(mstr-id:%d):0x%x (ok)",
+ 				ctrl->rsrcs.clk_path_vote.mstr_id,
+ 				ctrl->rsrcs.clk_path_vote.client_hdl);
+@@ -1661,7 +1661,7 @@ static int i2c_msm_clk_path_postponed_register(struct i2c_msm_ctrl *ctrl)
+ 		if (!ctrl->rsrcs.clk_path_vote.reg_err) {
+ 			ctrl->rsrcs.clk_path_vote.reg_err = true;
+ 
+-			dev_info(ctrl->dev,
++			dev_printk(KERN_DEBUG, ctrl->dev,
+ 				"msm_bus_scale_register_client(mstr-id:%d):0 (not a problem)",
+ 				ctrl->rsrcs.clk_path_vote.mstr_id);
+ 		}
+@@ -2205,7 +2205,8 @@ static int i2c_msm_pm_xfer_start(struct i2c_msm_ctrl *ctrl)
+ 	 * and systme-pm are in transition concurrently)
+ 	 */
+ 	if (ctrl->pwr_state != I2C_MSM_PM_RT_ACTIVE) {
+-		dev_info(ctrl->dev, "Runtime PM-callback was not invoked.\n");
++		dev_printk(KERN_DEBUG, ctrl->dev,
++			   "Runtime PM-callback was not invoked.\n");
+ 		i2c_msm_pm_resume(ctrl->dev);
+ 	}
+ 
+diff --git a/drivers/misc/qseecom.c b/drivers/misc/qseecom.c
+index 2da76ce8..412372ff 100644
+--- a/drivers/misc/qseecom.c
++++ b/drivers/misc/qseecom.c
+@@ -2063,7 +2063,7 @@ static int qseecom_load_app(struct qseecom_dev_handle *data, void __user *argp)
+ 		ret = 0;
+ 	} else {
+ 		first_time = true;
+-		pr_warn("App (%s) does'nt exist, loading apps for first time\n",
++		pr_debug("App (%s) does'nt exist, loading apps for first time\n",
+ 			(char *)(load_img_req.img_name));
+ 		/* Get the handle of the shared fd */
+ 		ihandle = ion_import_dma_buf(qseecom.ion_clnt,
+@@ -2183,7 +2183,7 @@ static int qseecom_load_app(struct qseecom_dev_handle *data, void __user *argp)
+ 		spin_unlock_irqrestore(&qseecom.registered_app_list_lock,
+ 									flags);
+ 
+-		pr_warn("App with id %d (%s) now loaded\n", app_id,
++		pr_debug("App with id %d (%s) now loaded\n", app_id,
+ 		(char *)(load_img_req.img_name));
+ 	}
+ 	data->client.app_id = app_id;
+@@ -2308,7 +2308,7 @@ static int qseecom_unload_app(struct qseecom_dev_handle *data,
+ 								req.app_id);
+ 			return -EFAULT;
+ 		} else {
+-			pr_warn("App id %d now unloaded\n", req.app_id);
++			pr_debug("App id %d now unloaded\n", req.app_id);
+ 		}
+ 		if (resp.result == QSEOS_RESULT_FAILURE) {
+ 			pr_err("app (%d) unload_failed!!\n",
+diff --git a/drivers/pci/host/pci-msm.c b/drivers/pci/host/pci-msm.c
+index 5500455f..6e7f7ae5 100644
+--- a/drivers/pci/host/pci-msm.c
++++ b/drivers/pci/host/pci-msm.c
+@@ -3286,7 +3286,7 @@ int msm_pcie_enable(struct msm_pcie_dev_t *dev, u32 options)
+ 
+ 	/* assert PCIe reset link to keep EP in reset */
+ 
+-	PCIE_INFO(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
++	PCIE_DBG(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
+ 		dev->rc_idx);
+ 	gpio_set_value(dev->gpio[MSM_PCIE_GPIO_PERST].num,
+ 				dev->gpio[MSM_PCIE_GPIO_PERST].on);
+@@ -3401,9 +3401,9 @@ int msm_pcie_enable(struct msm_pcie_dev_t *dev, u32 options)
+ 		msm_pcie_confirm_linkup(dev, false, false)) {
+ 		PCIE_DBG(dev, "Link is up after %d checkings\n",
+ 			link_check_count);
+-		PCIE_INFO(dev, "PCIe RC%d link initialized\n", dev->rc_idx);
++		PCIE_DBG(dev, "PCIe RC%d link initialized\n", dev->rc_idx);
+ 	} else {
+-		PCIE_INFO(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
++		PCIE_DBG(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
+ 			dev->rc_idx);
+ 		gpio_set_value(dev->gpio[MSM_PCIE_GPIO_PERST].num,
+ 			dev->gpio[MSM_PCIE_GPIO_PERST].on);
+@@ -3459,7 +3459,7 @@ void msm_pcie_disable(struct msm_pcie_dev_t *dev, u32 options)
+ 	dev->power_on = false;
+ 	dev->link_turned_off_counter++;
+ 
+-	PCIE_INFO(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
++	PCIE_DBG(dev, "PCIe: Assert the reset of endpoint of RC%d.\n",
+ 		dev->rc_idx);
+ 
+ 	gpio_set_value(dev->gpio[MSM_PCIE_GPIO_PERST].num,
+diff --git a/drivers/pci/pci.c b/drivers/pci/pci.c
+index d6ceb2e4..5608b94c 100644
+--- a/drivers/pci/pci.c
++++ b/drivers/pci/pci.c
+@@ -567,7 +567,7 @@ static int pci_raw_set_power_state(struct pci_dev *dev, pci_power_t state)
+ 	pci_read_config_word(dev, dev->pm_cap + PCI_PM_CTRL, &pmcsr);
+ 	dev->current_state = (pmcsr & PCI_PM_CTRL_STATE_MASK);
+ 	if (dev->current_state != state && printk_ratelimit())
+-		dev_info(&dev->dev, "Refused to change power state, "
++		dev_printk(KERN_DEBUG, &dev->dev, "Refused to change power state, "
+ 			"currently in D%d\n", dev->current_state);
+ 
+ 	/*
+diff --git a/drivers/spmi/qpnp-int.c b/drivers/spmi/qpnp-int.c
+index 5c8d0c86..04dd2024 100644
+--- a/drivers/spmi/qpnp-int.c
++++ b/drivers/spmi/qpnp-int.c
+@@ -639,7 +639,7 @@ static int __qpnpint_handle_irq(struct spmi_controller *spmi_ctrl,
+ 		else if (desc->action && desc->action->name)
+ 			name = desc->action->name;
+ 
+-		pr_warn("%d triggered [0x%01x, 0x%02x,0x%01x] %s\n",
++		pr_debug("%d triggered [0x%01x, 0x%02x,0x%01x] %s\n",
+ 				irq, spec->slave, spec->per, spec->irq, name);
+ 	} else {
+ 		generic_handle_irq(irq);
+diff --git a/kernel/sched/core.c b/kernel/sched/core.c
+index bcaccbda..e990b1f7 100644
+--- a/kernel/sched/core.c
++++ b/kernel/sched/core.c
+@@ -3456,7 +3456,7 @@ out:
+ 		 * leave kernel.
+ 		 */
+ 		if (p->mm && printk_ratelimit()) {
+-			printk_deferred("process %d (%s) no longer affine to cpu%d\n",
++			pr_debug("process %d (%s) no longer affine to cpu%d\n",
+ 					task_pid_nr(p), p->comm, cpu);
+ 		}
+ 	}
+-- 
+2.34.1
+

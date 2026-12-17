@@ -1,0 +1,26 @@
+From 6f672cc88813934a06f857e90e793bb34e3efa3f Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Thu, 4 May 2017 23:13:41 -0700
+Subject: [PATCH 11/19] drivers: power: qcom: msm-pm: silencio!
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ drivers/power/qcom/msm-pm.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/power/qcom/msm-pm.c b/drivers/power/qcom/msm-pm.c
+index ed66f878..8e439046 100644
+--- a/drivers/power/qcom/msm-pm.c
++++ b/drivers/power/qcom/msm-pm.c
+@@ -409,7 +409,7 @@ bool msm_cpu_pm_enter_sleep(enum msm_pm_sleep_mode mode, bool from_idle)
+ 
+ 	if ((!from_idle  && cpu_online(cpu))
+ 			|| (MSM_PM_DEBUG_IDLE & msm_pm_debug_mask))
+-		pr_info("CPU%u:%s mode:%d during %s\n", cpu, __func__,
++		pr_debug("CPU%u:%s mode:%d during %s\n", cpu, __func__,
+ 				mode, from_idle ? "idle" : "suspend");
+ 
+ 	if (execute[mode])
+-- 
+2.34.1
+

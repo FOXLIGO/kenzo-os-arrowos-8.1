@@ -1,0 +1,36 @@
+From 35d45c8d23d56a321a56afe89bb89bb4bcd38445 Mon Sep 17 00:00:00 2001
+From: Pekka Enberg <penberg@kernel.org>
+Date: Fri, 15 May 2015 13:45:40 -0700
+Subject: [PATCH 02/19] UPSTREAM: Input: evdev - use kvfree() in
+ evdev_release()
+
+Use kvfree() instead of open-coding it.
+
+Signed-off-by: Pekka Enberg <penberg@kernel.org>
+Signed-off-by: Dmitry Torokhov <dmitry.torokhov@gmail.com>
+(cherry picked from commit 67367fd259f26d15e7e3ec15d0d8b8ab5601bbbb)
+Bug: 31240180
+Change-Id: I5bc5e5a6982bd4072c04f9ee5070e29abecf5eaf
+---
+ drivers/input/evdev.c | 5 +----
+ 1 file changed, 1 insertion(+), 4 deletions(-)
+
+diff --git a/drivers/input/evdev.c b/drivers/input/evdev.c
+index 7d2675a6..b05714a3 100644
+--- a/drivers/input/evdev.c
++++ b/drivers/input/evdev.c
+@@ -302,10 +302,7 @@ static int evdev_release(struct inode *inode, struct file *file)
+ 	if (client->use_wake_lock)
+ 		wake_lock_destroy(&client->wake_lock);
+ 
+-	if (is_vmalloc_addr(client))
+-		vfree(client);
+-	else
+-		kfree(client);
++	kvfree(client);
+ 
+ 	evdev_close_device(evdev);
+ 
+-- 
+2.34.1
+

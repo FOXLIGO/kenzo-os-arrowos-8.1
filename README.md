@@ -34,13 +34,13 @@ Unlike typical debloat scripts that merely delete APKs during recovery install w
 | **Target Hardware** | Xiaomi Redmi Note 3 (`kenzo` / `kate`) · Snapdragon 650 (`MSM8956`) · `3 GB / 32 GB` |
 | **Release Archive** | `ArrowOS-8.1-kenzo-FINAL.zip` — **`536,139,796` bytes (`511.30 MiB`)** *(down from `608.00 MiB` overlay build)* |
 | **Release SHA-256** | `56B0A8DF721A405E022EC3EB331CC0720EBA4239201F2F2C42D1EC793557D3B9` |
-| **Kernel & `boot.img`** | Stock `10,956,800` B `boot.img` preserved intentionally (maximum hardware & Magisk `30.7` stability) |
+| **ROM `boot.img` & Custom Kernel** | Stock `10,956,800` B `boot.img` in ROM ZIP + optional **`Kenzo-OS Kernel v1.0`** (`3.10.108-Kenzo-OS` AnyKernel3 ZIP, `12.54 MiB`, Magisk-preserving) |
 | **Web Engine** | **Cromite SystemWebView `138.0.7204.169`** (`arm64-v8a + armeabi-v7a`, `minSdk 26`, `targetSdk 35`) |
 | **Purged Bloat** | **`60` directories** (`50` physically purged in `system.new.dat.br` + `10` OpenGApps setup bloat cleaned in `updater-script`) |
 | **Boot Animation** | Custom `Cuts` animation (`600x600`, `35 fps`, `#000000` background, `142 KB`, `ZIP_STORED`) |
-| **Verified Boot Time** | **`26.85s`** (`patch-v8`) / **`28.11s`** (cold boot right after full `FINAL.zip` flash) |
-| **Verified Thermals & RAM** | **`29.7°C – 32.0°C`** idle · **`902 – 1,268 MB`** usable free RAM + **`1,023 MB` `lz4` ZRAM** |
-| **Stability Check** | **`0`** tunable SELinux `avc: denied` · **`0`** crash tombstones · **`5 GHz` Wi-Fi (`433 Mbps`)** |
+| **Verified Boot Time** | **`26.53s`** *(with `Kenzo-OS Kernel v1.0`)* · `28.11s` *(stock `boot.img`)* |
+| **Verified Thermals & RAM** | **`26.7°C – 32.0°C`** cool idle/charging · **`1,102 MB` (`~1.1 GB`)** usable free RAM + **`1,023 MB` `lz4` ZRAM** |
+| **Stability Check** | **`0`** tunable SELinux `avc: denied` · **`0`** crashes · **`5 GHz` Wi-Fi (`433 Mbps`)** · **`WireGuard 1.0.20220627`** |
 
 ---
 
@@ -99,7 +99,17 @@ All `50` stock ROM/Qualcomm bloat directories (`~88.4 MiB` apps/libs/overlays + 
 - **Boot Animation:** Custom `Cuts` (`600x600`, `35 fps`, `#000000`, `142 KB`, uncompressed `ZIP_STORED`) at [`configs/system/media/bootanimation.zip`](configs/system/media/bootanimation.zip).
 - **WSL1 Build Pipeline (`scripts/`):** Reproducible user-space image modifier & verification pipeline (`build_slim_sys.py` -> `pack_sdat.py` -> `build_slim_zip.py`) producing verified bit-for-bit `system.new.dat.br` without kernel loop mounts.
 
-> Deep-dive subsystem diffs & metrics documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+---
+
+### 7. Custom `Kenzo-OS` Kernel v1.0 (`3.10.108-Kenzo-OS`)
+- **Zero-Bug Stability-First Kernel ([`kernel/README.md`](kernel/README.md)):** Built from `ArrowOS-Devices/android_kernel_xiaomi_msm8956` (`arrow-8.x` @ `684a9611`) with AOSP `aarch64-linux-android-4.9`:
+  - **`-O2` Speed Optimization + `crypto/` `-O3`:** Replaces `-Os` for snappier scheduling, UI rendering, and hardware crypto throughput.
+  - **Networking & VPN:** `TCP Westwood+` default congestion control, `MSG_FASTOPEN` enabled (`tcp_fastopen = 1`), and upgraded **`WireGuard v1.0.20220627`** (`CONFIG_WIREGUARD=y`).
+  - **Efficiency & Cleanliness:** `CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y`, `LZ4` / `LZ4HC` crypto enabled, `CORESIGHT` debug silicon trace disabled, `evdev` `kvfree` fix, `uid_sys_stats` overflow fix, `sched/rt` rq lock fix, and `10` `dmesg` spam cuts.
+  - **Normal Cool Charging:** Intentionally excludes risky fast-charge current bumps, undervolting, overclocking, and MMCCRC hacks (`26.7°C – 27.2°C` live verified).
+  - **AnyKernel3 Flasher (`Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`):** `split_boot` + `flash_boot` preserves existing `Magisk 30.7` ramdisk automatically without reflashing Magisk.
+
+> Deep-dive subsystem diffs & metrics documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`kernel/README.md`](kernel/README.md).
 
 ---
 
@@ -117,14 +127,21 @@ kenzo-os-arrowos-8.1/
 ├── docs/
 │   ├── ARCHITECTURE.md         # Full A-to-Z technical reference & live telemetry
 │   ├── DEBLOAT_LIST.md         # Categorized table of purged vs preserved APKs
-│   └── FLASHING_GUIDE.md       # Clean flash, dirty flash, GApps/Magisk & post-boot tweaks
+│   └── FLASHING_GUIDE.md       # Clean flash, dirty flash, GApps/Magisk, Kernel & tweaks
+├── kernel/
+│   ├── anykernel3/anykernel.sh # Magisk-preserving AnyKernel3 flash configuration
+│   ├── patches/                # 19 clean git format-patch commits over ArrowOS 8.x base
+│   ├── build_kenzo_kernel.sh   # Reproducible Linux / WSL1 kernel build script
+│   ├── lineageos_kenzo_defconfig
+│   ├── pack_ak3.py             # Clean AnyKernel3 ZIP packager & verifier
+│   └── README.md               # Kernel architecture, verified benchmarks & credits
 ├── scripts/
 │   ├── build_slim_sys.py       # debugfs -w + e2fsck + zerofree physical image trimmer
 │   ├── pack_sdat.py            # Sparse DONT_CARE -> Oreo v4 img2sdat -> brotli + SHA256 verifier
 │   ├── build_slim_zip.py       # Flashable TWRP ROM ZIP packager
 │   ├── sdat2img.py             # Android sparse data image unpacker
 │   └── img2sdat/               # Oreo v4 sparse-to-dat converter (xpirt/img2sdat)
-├── CHANGELOG.md                # Full v1 -> patch-v8 -> v1.0.0 release history
+├── CHANGELOG.md                # Full v1 -> patch-v8 -> v1.0.0 + kernel-v1.0 release history
 ├── LICENSE                     # Apache License 2.0
 └── README.md
 ```
@@ -134,7 +151,9 @@ kenzo-os-arrowos-8.1/
 ## Quick Flashing Guide
 
 ### Download
-Grab `ArrowOS-8.1-kenzo-FINAL.zip` (`511.30 MiB`) and `.sha256` from **[GitHub Releases](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases/latest)**.
+Grab both verified packages from **[GitHub Releases](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases)**:
+- **ROM:** `ArrowOS-8.1-kenzo-FINAL.zip` (`511.30 MiB`) + `.sha256`
+- **Custom Kernel (Optional / Recommended):** `Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip` (`12.54 MiB`) + `.sha256`
 
 ### Clean Flash (New Device / Fresh Setup)
 1. Boot into **TWRP Recovery** (`Vol Up + Power`) and backup `Boot + System + Data`.
@@ -143,10 +162,12 @@ Grab `ArrowOS-8.1-kenzo-FINAL.zip` (`511.30 MiB`) and `.sha256` from **[GitHub R
    1. `ArrowOS-8.1-kenzo-FINAL.zip`
    2. *(Optional)* **OpenGApps ARM64 8.1 Pico**
    3. *(Optional)* **Magisk ZIP**
+   4. *(Optional)* `Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip` *(auto-preserves Magisk ramdisk)*
 4. **Reboot System**!
 
-### Dirty Flash (Existing ArrowOS 8.1)
-- Decrypt `/data` in TWRP, flash `ArrowOS-8.1-kenzo-FINAL.zip` (plus Magisk ZIP right after for guaranteed survival), and reboot — user apps, logins, Wi-Fi networks, and `/data` settings remain intact.
+### Dirty Flash / Kernel-Only Flash
+- **Dirty Flash ROM:** Decrypt `/data` in TWRP, flash `ArrowOS-8.1-kenzo-FINAL.zip` (+ Magisk ZIP + `Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`), and reboot.
+- **Kernel-Only Update (Existing ArrowOS 8.1 / Kenzo OS):** Flash **`Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`** in TWRP and reboot — AnyKernel3 keeps `Magisk 30.7` and `/data` untouched.
 
 > Full step-by-step instructions, optional `/data` Doze/animation/ART tweaks, and source rebuild instructions are in [`docs/FLASHING_GUIDE.md`](docs/FLASHING_GUIDE.md).
 
@@ -154,7 +175,12 @@ Grab `ArrowOS-8.1-kenzo-FINAL.zip` (`511.30 MiB`) and `.sha256` from **[GitHub R
 
 ## Credits & Acknowledgments
 
-- **[ArrowOS Team](https://arrowos.net/)** — Base Android 8.1 Oreo ROM & device trees for `kenzo`
+- **[ArrowOS Team](https://arrowos.net/)** — Base Android 8.1 Oreo ROM, device trees & upstream `msm8956` kernel (`ArrowOS-Devices/android_kernel_xiaomi_msm8956`)
+- **[LineageOS](https://github.com/LineageOS)** — `msm8956` kernel base & `lineageos_kenzo_defconfig` foundation
+- **Adarsh-MR & upstream CAF/8956 contributors** — Category-A scheduler, TCP `MSG_FASTOPEN`, `uid_sys_stats`, and `dmesg` cleanup fixes
+- **[Jason A. Donenfeld (`zx2c4` / WireGuard)](https://www.wireguard.com/)** — `wireguard-linux-compat v1.0.20220627`
+- **[`osm0sis`](https://github.com/osm0sis/AnyKernel3)** — `AnyKernel3` Magisk-preserving boot image flasher
+- **[Lord Boeffla](https://github.com/andip71), `arter97`, `savoca`, & `flar2`** — `boeffla_wakelock_blocker`, `adreno_idler`, `KCAL`, `sound_control`, and `wake_gestures` in the base tree
 - **[Cromite (`uazo`)](https://github.com/uazo/cromite)** — Privacy-hardened Android SystemWebView `138.0.7204.169`
 - **[xpirt](https://github.com/xpirt/img2sdat)** — `img2sdat` & `sdat2img` sparse data conversion tools
 - **[topjohnwu](https://github.com/topjohnwu/Magisk)** — Magisk `30.7` root & `addon.d` survival framework

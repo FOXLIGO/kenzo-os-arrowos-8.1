@@ -1,0 +1,26 @@
+From 88508bed719932a0ae0bed7d654814dfdfbf21a3 Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Thu, 4 May 2017 23:10:03 -0700
+Subject: [PATCH 12/19] drivers: video: mdss: silence some log spam
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ drivers/video/msm/mdss/mdss_hdmi_tx.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/video/msm/mdss/mdss_hdmi_tx.c b/drivers/video/msm/mdss/mdss_hdmi_tx.c
+index 466b96d7..eab44a64 100644
+--- a/drivers/video/msm/mdss/mdss_hdmi_tx.c
++++ b/drivers/video/msm/mdss/mdss_hdmi_tx.c
+@@ -3338,7 +3338,7 @@ static int hdmi_tx_hpd_on(struct hdmi_tx_ctrl *hdmi_ctrl)
+ 
+ 		hdmi_ctrl->hpd_initialized = true;
+ 
+-		DEV_INFO("%s: HDMI HW version = 0x%x\n", __func__,
++		printk(KERN_DEBUG "%s: HDMI HW version = 0x%x\n", __func__,
+ 			DSS_REG_R_ND(&hdmi_ctrl->pdata.io[HDMI_TX_CORE_IO],
+ 				HDMI_VERSION));
+ 
+-- 
+2.34.1
+

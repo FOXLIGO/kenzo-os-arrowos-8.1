@@ -1,0 +1,58 @@
+From 9d0886d16c18ca3b9f96a262a465da23c427592c Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Thu, 4 May 2017 23:07:07 -0700
+Subject: [PATCH 13/19] drivers: pci: msm: quiet some log spam
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ arch/arm/mach-msm/pcie.c   | 4 ++--
+ drivers/pci/host/pci-msm.c | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm/mach-msm/pcie.c b/arch/arm/mach-msm/pcie.c
+index a8995a79..fc37e6eb 100644
+--- a/arch/arm/mach-msm/pcie.c
++++ b/arch/arm/mach-msm/pcie.c
+@@ -1331,7 +1331,7 @@ int msm_pcie_enable(struct msm_pcie_dev_t *dev, u32 options)
+ 		dev->rc_idx, retries);
+ 
+ 	if (pcie_phy_is_ready(dev))
+-		PCIE_INFO(dev, "PCIe RC%d PHY is ready!\n", dev->rc_idx);
++		PCIE_DBG(dev, "PCIe RC%d PHY is ready!\n", dev->rc_idx);
+ 	else {
+ 		PCIE_ERR(dev, "PCIe PHY RC%d failed to come up!\n",
+ 			dev->rc_idx);
+@@ -1344,7 +1344,7 @@ int msm_pcie_enable(struct msm_pcie_dev_t *dev, u32 options)
+ 
+ 	/* de-assert PCIe reset link to bring EP out of reset */
+ 
+-	PCIE_INFO(dev, "PCIe: Release the reset of endpoint of RC%d.\n",
++	PCIE_DBG(dev, "PCIe: Release the reset of endpoint of RC%d.\n",
+ 		dev->rc_idx);
+ 	gpio_set_value(dev->gpio[MSM_PCIE_GPIO_PERST].num,
+ 				1 - dev->gpio[MSM_PCIE_GPIO_PERST].on);
+diff --git a/drivers/pci/host/pci-msm.c b/drivers/pci/host/pci-msm.c
+index 6e7f7ae5..6f79aa48 100644
+--- a/drivers/pci/host/pci-msm.c
++++ b/drivers/pci/host/pci-msm.c
+@@ -3359,7 +3359,7 @@ int msm_pcie_enable(struct msm_pcie_dev_t *dev, u32 options)
+ 		dev->rc_idx, retries);
+ 
+ 	if (pcie_phy_is_ready(dev))
+-		PCIE_INFO(dev, "PCIe RC%d PHY is ready!\n", dev->rc_idx);
++		PCIE_DBG(dev, "PCIe RC%d PHY is ready!\n", dev->rc_idx);
+ 	else {
+ 		PCIE_ERR(dev, "PCIe PHY RC%d failed to come up!\n",
+ 			dev->rc_idx);
+@@ -3373,7 +3373,7 @@ int msm_pcie_enable(struct msm_pcie_dev_t *dev, u32 options)
+ 
+ 	/* de-assert PCIe reset link to bring EP out of reset */
+ 
+-	PCIE_INFO(dev, "PCIe: Release the reset of endpoint of RC%d.\n",
++	PCIE_DBG(dev, "PCIe: Release the reset of endpoint of RC%d.\n",
+ 		dev->rc_idx);
+ 	gpio_set_value(dev->gpio[MSM_PCIE_GPIO_PERST].num,
+ 				1 - dev->gpio[MSM_PCIE_GPIO_PERST].on);
+-- 
+2.34.1
+

@@ -1,0 +1,35 @@
+From e2e323be7cc459afd4afe34f6411fd45f239f774 Mon Sep 17 00:00:00 2001
+From: Nathan Chancellor <natechancellor@gmail.com>
+Date: Thu, 4 May 2017 22:59:46 -0700
+Subject: [PATCH 14/19] drivers: clk: qcom: silence kernel warning
+
+Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
+---
+ drivers/clk/qcom/clock-local2.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/clk/qcom/clock-local2.c b/drivers/clk/qcom/clock-local2.c
+index dde36970..68a680ab 100644
+--- a/drivers/clk/qcom/clock-local2.c
++++ b/drivers/clk/qcom/clock-local2.c
+@@ -526,7 +526,7 @@ static void __iomem *rcg_mnd_clk_list_registers(struct clk *c, int n,
+ static void branch_clk_halt_check(struct clk *c, u32 halt_check,
+ 			void __iomem *cbcr_reg, enum branch_state br_status)
+ {
+-	char *status_str = (br_status == BRANCH_ON) ? "off" : "on";
++	// char *status_str = (br_status == BRANCH_ON) ? "off" : "on";
+ 
+ 	/*
+ 	 * Use a memory barrier since some halt status registers are
+@@ -558,7 +558,7 @@ static void branch_clk_halt_check(struct clk *c, u32 halt_check,
+ 			};
+ 			udelay(1);
+ 		}
+-		CLK_WARN(c, count == 0, "status stuck %s", status_str);
++		// CLK_WARN(c, count == 0, "status stuck %s", status_str);
+ 	}
+ }
+ 
+-- 
+2.34.1
+
