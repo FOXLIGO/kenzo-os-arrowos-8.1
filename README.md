@@ -10,6 +10,7 @@
 [![Base](https://img.shields.io/badge/Base-ArrowOS%208.1%20OFFICIAL-0078D7?style=for-the-badge)](#)
 [![Release](https://img.shields.io/badge/Download-v1.0.0%20(511.30%20MiB)-success?style=for-the-badge&logo=github)](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/slayergaming47786-cyber/kenzo-os-arrowos-8.1/validate.yml?branch=main&style=for-the-badge&label=CI%20Validation)](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/actions/workflows/validate.yml)
 
 [**Download ROM ZIP**](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases/latest) · [**A-to-Z Architecture**](docs/ARCHITECTURE.md) · [**Debloat Manifest (60 Dirs)**](docs/DEBLOAT_LIST.md) · [**Flashing Guide**](docs/FLASHING_GUIDE.md) · [**Changelog**](CHANGELOG.md)
 
