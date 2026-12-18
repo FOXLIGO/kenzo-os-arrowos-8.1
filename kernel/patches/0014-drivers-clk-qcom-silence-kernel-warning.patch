@@ -1,7 +1,7 @@
 From e2e323be7cc459afd4afe34f6411fd45f239f774 Mon Sep 17 00:00:00 2001
 From: Nathan Chancellor <natechancellor@gmail.com>
 Date: Thu, 4 May 2017 22:59:46 -0700
-Subject: [PATCH 14/19] drivers: clk: qcom: silence kernel warning
+Subject: [PATCH 14/22] drivers: clk: qcom: silence kernel warning
 
 Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
 ---

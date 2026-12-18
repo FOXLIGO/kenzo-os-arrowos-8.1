@@ -1,7 +1,7 @@
 From afc17a794ea80ce6a6f7f33bf65f10e687038422 Mon Sep 17 00:00:00 2001
 From: Andrew Morton <akpm@linux-foundation.org>
 Date: Tue, 2 Dec 2014 15:59:31 -0800
-Subject: [PATCH 03/19] UPSTREAM: drivers/input/evdev.c: don't kfree() a
+Subject: [PATCH 03/22] UPSTREAM: drivers/input/evdev.c: don't kfree() a
  vmalloc address
 
 If kzalloc() failed and then evdev_open_device() fails, evdev_open()

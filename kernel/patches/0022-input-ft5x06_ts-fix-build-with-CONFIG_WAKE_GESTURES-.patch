@@ -1,0 +1,28 @@
+From 40c466db4c7ebea3ab271c97712431d386df0f26 Mon Sep 17 00:00:00 2001
+From: Foxligo <322408926+slayergaming47786-cyber@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 01:16:56 +0530
+Subject: [PATCH 22/22] input: ft5x06_ts: fix build with CONFIG_WAKE_GESTURES
+ disabled
+
+---
+ drivers/input/touchscreen/ft5x06_ts.c | 3 ---
+ 1 file changed, 3 deletions(-)
+
+diff --git a/drivers/input/touchscreen/ft5x06_ts.c b/drivers/input/touchscreen/ft5x06_ts.c
+index dbab4dfe..2d2232db 100644
+--- a/drivers/input/touchscreen/ft5x06_ts.c
++++ b/drivers/input/touchscreen/ft5x06_ts.c
+@@ -974,10 +974,7 @@ static int ft5x06_ts_resume(struct device *dev)
+ {
+ 	struct ft5x06_ts_data *data = dev_get_drvdata(dev);
+ 	int err;
+-
+-#ifdef CONFIG_WAKE_GESTURES
+ 	int i;
+-#endif
+ 
+ 	if (!data->suspended) {
+ 		dev_dbg(dev, "Already in awake state\n");
+-- 
+2.34.1
+

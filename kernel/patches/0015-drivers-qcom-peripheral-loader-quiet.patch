@@ -1,7 +1,7 @@
 From 7767d4b763e0d56ecb195127cb0e27f08b6d3d2b Mon Sep 17 00:00:00 2001
 From: Nathan Chancellor <natechancellor@gmail.com>
 Date: Thu, 4 May 2017 22:58:12 -0700
-Subject: [PATCH 15/19] drivers: qcom: peripheral-loader: quiet
+Subject: [PATCH 15/22] drivers: qcom: peripheral-loader: quiet
 
 Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
 ---

@@ -13,12 +13,12 @@ Target device hardware has `3 GB` (`~2838 MiB` usable) RAM. Stock Oreo defaults 
   - ZRAM capacity doubled from `512 MB` (`536870912` bytes) to **`1024 MB` (`1073741824` bytes)**.
 - **`configs/system/vendor/etc/init/hw/init.qcom.rc`**
   - Added `write /sys/block/zram0/comp_algorithm lz4` immediately before `swapon_all /vendor/etc/fstab.qcom` so ZRAM compresses/decompresses via fast `lz4` instead of heavier `lzo`.
-- **`configs/system/vendor/bin/init.qcom.post_boot.sh`**
-  - **LowMemoryKiller (3 GB profile, `$MemTotal -gt 2097152`):**
-    - `minfree`: `18432,24576,32768,49152,73728,102400` pages (`72 / 96 / 128 / 192 / 288 / 400 MB`, keeping 4–5 foreground/recent apps snappy while killing stale background clutter earlier).
-    - `vmpressure_file_min`: `110592`
-  - **VM & Page Cache:**
-    - `vm.swappiness=80` (down from `100`, lowering unnecessary ZRAM compression CPU churn)
+- **`configs/system/vendor/bin/init.qcom.post_boot.sh` & `etc/init/init.arrow.rc`**
+  - **LowMemoryKiller & ZRAM Reclaim Balance (`$MemTotal -gt 2097152`):**
+    - `minfree`: `12288,16384,22528,32768,45056,65536` pages (`48 / 64 / 88 / 128 / 176 / 256 MB`, avoiding premature kills before ZRAM swap engages)
+    - `vmpressure_file_min`: `73728` (`288 MB`)
+    - `vm.extra_free_kbytes=36864` (`144 MB` headroom applied by `init` on `sys.post_boot.parsed=1` so `kswapd` compresses cold anonymous pages into `lz4` ZRAM cleanly)
+    - `vm.swappiness=80` (reduces unnecessary ZRAM CPU heat while keeping cold paging active)
     - `vm.vfs_cache_pressure=60` (retains filesystem dentries/inodes longer in memory for smoother app switching)
     - `vm.dirty_background_ratio=10` (`vm.dirty_ratio=20` kept at kernel default without SELinux violation)
   - **eMMC & Device Mapper I/O (`mmcblk0`, `dm-0`, `dm-1`, `zram0`):**
@@ -94,28 +94,28 @@ Snapdragon 650 (`MSM8956`) pairs 4x efficiency **Cortex-A53** cores (`cpu0–3`,
 
 ---
 
-## 5. `Kenzo-OS` Kernel v1.0 & Physical Image Repack Pipeline
+## 5. `Kenzo-OS` Kernel v1.1 & Physical Image Repack Pipeline
 
-- **Optional Custom Kernel (`kernel/` — `3.10.108-Kenzo-OS-g197e300a`):**
-  - Stock `boot.img` (`10,956,800` bytes) remains inside `ArrowOS-8.1-kenzo-FINAL.zip` as the unmodified fallback, while **`Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`** (`12.54 MiB`) delivers Category-A kernel improvements via AnyKernel3 (`split_boot` + `flash_boot` preserving `Magisk 30.7` ramdisk).
+- **Optional Custom Kernel (`kernel/` — `3.10.108-Kenzo-OS-g40c466db`):**
+  - Stock `boot.img` (`10,956,800` bytes) remains inside `ArrowOS-8.1-kenzo-FINAL.zip` as the unmodified fallback, while **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** (`12.54 MiB`) delivers Category-A upgrades plus Power-Button-Only wake (`# CONFIG_WAKE_GESTURES is not set` + Goodix `gf_irq` `!fb_black` gate) via AnyKernel3 (`split_boot` + `flash_boot` preserving `Magisk 30.7` ramdisk).
   - Full patch list, upstream commit base (`684a9611`), and build guide are in [`kernel/README.md`](../kernel/README.md).
 - **Reproducible Offline Trim & Repack (`scripts/`):**
   1. `scripts/build_slim_sys.py` edits a copy of stock `system.img` in-place in user-space via **`debugfs -w`**, removing all `50` ROM bloat dirs, writing the `11` modded files with exact stock `uid`/`gid`/`mode`/`security.selinux` extended attributes, running `e2fsck -f -y` (`0.0% non-contiguous`), and zeroing freed blocks via **`zerofree`**.
   2. `scripts/pack_sdat.py` reads `dumpe2fs` free block ranges into Android sparse `DONT_CARE` (`0xCAC3` -> `erase`) chunks, converts to Oreo `v4` `system.new.dat` + `system.transfer.list` via `img2sdat.py`, verifies exact bit-for-bit `sdat2img.py` SHA-256 round-trip + `e2fsck -f -n`, and compresses via **`brotli -q 6`**.
-  3. `scripts/build_slim_zip.py` packs the final `11`-entry standalone flashable ZIP (`511.30 MiB`, CRC verified).
+  3. `scripts/build_slim_zip.py` packs the final `11`-entry standalone flashable ZIP (`508.52 MiB`, CRC verified).
 
 ---
 
 ## 6. Verified Live Device Telemetry
 
-Measured directly on live `kenzo` (`3 GB / 32 GB`) after flashing `ArrowOS-8.1-kenzo-FINAL.zip` + `Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`:
+Measured directly on live `kenzo` (`3 GB / 32 GB`) after flashing `ArrowOS-8.1-kenzo` (`patch-v9` + `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`):
 
 | Metric | Observed Result |
 |---|---|
-| **Cold Boot Time** | **`26.53s`** *(with `Kenzo-OS Kernel v1.0`)* · `28.11s` *(stock `boot.img`)* |
+| **Cold Boot Time** | **`25.62s`** *(with `Kenzo-OS Kernel v1.1`)* · `26.53s` *(`v1.0`)* · `28.11s` *(stock `boot.img`)* |
 | **Root & Safety Integrity** | `Magisk 30.7:MAGISKSU` (`addon.d` & AnyKernel3 auto-survived) |
 | **Cromite WebView** | `(com.android.webview, 138.0.7204.169)`, `Valid package`, `relros: 2/2` |
-| **Idle & Charging Temp** | **`26.7°C – 27.2°C`** *(post-kernel flash USB charge)* · `29.7°C – 32.0°C` *(stock kernel)* |
-| **Usable Free RAM (`-/+ buffers/cache`)** | `902 MB` – `1,268 MB` (`1,102 MB` observed post-kernel boot) + `1,023 MB` `lz4` ZRAM |
-| **SELinux & Crash Health** | `0` tunable `avc: denied`, `0` crash tombstones, `0` kernel Oops/BUGs |
-| **Network & Hardware** | `5 GHz` Wi-Fi (`433 Mbps`), `TCP Westwood+`, `WireGuard 1.0.20220627`, Goodix FP, `41/41` sensors |
+| **Idle & Charging Temp** | **`26.2°C – 27.2°C`** *(post-kernel flash USB charge)* · `29.7°C – 32.0°C` *(stock kernel)* |
+| **Usable Free RAM (`-/+ buffers/cache`)** | `1,009 – 1,268 MB` + `1,023 MB` `lz4` ZRAM (`extra_free_kbytes = 36864`) |
+| **SELinux & Crash Health** | `0` tunable `avc: denied`, `0` crash tombstones, `0` kernel Oops/BUGs, `0.00%` Settings UI jank |
+| **Sleep Gate & Hardware** | Touch (`ft5x06_ts`) powers off on sleep, Goodix `fb_black` FP screen-on gate active, `5 GHz` Wi-Fi (`433 Mbps`), `TCP Westwood+`, `WireGuard 1.0.20220627` |

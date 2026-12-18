@@ -1,7 +1,7 @@
 From a2246cf642406ffa124b0e76c0bd13779a567980 Mon Sep 17 00:00:00 2001
 From: Yuchung Cheng <ycheng@google.com>
 Date: Thu, 31 Oct 2013 09:19:32 -0700
-Subject: [PATCH 04/19] tcp: enable sockets to use MSG_FASTOPEN by default
+Subject: [PATCH 04/22] tcp: enable sockets to use MSG_FASTOPEN by default
 
 Applications have started to use Fast Open (e.g., Chrome browser has
 such an optional flag) and the feature has gone through several

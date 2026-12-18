@@ -80,7 +80,7 @@ persist.bt.enableAptXHD=true
 # Camera
 media.camera.ts.monotonic=1
 persist.camera.HAL3.enabled=1
-persist.vendor.qti.telephony.vt_cam_interface=1
+persist.vendor.qti.telephony.vt_cam_interface=0
 
 # CNE/DPM
 persist.cne.feature=0
@@ -247,3 +247,9 @@ profiler.force_disable_err_rpt=1
 profiler.force_disable_ulog=1
 pm.dexopt.install=speed-profile
 pm.dexopt.bg-dexopt=speed-profile
+
+# Kenzo Mod v9: Silence VT/IMS & power-button-only wake defaults
+net.lte.ims.data.enabled=false
+persist.dbg.wfc_avail_ovr=0
+persist.radio.VT_ENABLE=0
+persist.radio.VT_HYBRID_ENABLE=0

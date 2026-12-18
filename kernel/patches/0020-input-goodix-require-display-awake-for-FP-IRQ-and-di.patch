@@ -1,0 +1,73 @@
+From da681e3dc59f47d528c6907405b3f06d2dcd02f9 Mon Sep 17 00:00:00 2001
+From: Foxligo <322408926+slayergaming47786-cyber@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 01:13:32 +0530
+Subject: [PATCH 20/22] input: goodix: require display awake for FP IRQ and
+ disable wakeup IRQ
+
+---
+ drivers/input/fingerprint/goodix/gf_spi.c | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/input/fingerprint/goodix/gf_spi.c b/drivers/input/fingerprint/goodix/gf_spi.c
+index 852d8f8a..854280de 100644
+--- a/drivers/input/fingerprint/goodix/gf_spi.c
++++ b/drivers/input/fingerprint/goodix/gf_spi.c
+@@ -438,6 +438,9 @@ static long gf_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long a
+ 
+ static irqreturn_t gf_irq(int irq, void *handle)
+ {
++	if (gf.fb_black)
++		return IRQ_HANDLED;
++
+ #ifdef GF_FASYNC
+ 	{
+ 		struct gf_dev *gf_dev = &gf;
+@@ -475,8 +478,8 @@ static int goodix_fb_state_chg_callback(struct notifier_block *nb,
+ 		blank = *(int *)(evdata->data);
+ 		switch (blank) {
+ 		case FB_BLANK_POWERDOWN:
++			gf_dev->fb_black = 1;
+ 			if (gf_dev->device_available == 1) {
+-				gf_dev->fb_black = 1;
+ #ifdef GF_FASYNC
+ 				if (gf_dev->async) {
+ 					kill_fasync(&gf_dev->async, SIGIO, POLL_IN);
+@@ -491,8 +494,8 @@ static int goodix_fb_state_chg_callback(struct notifier_block *nb,
+ 			}
+ 			break;
+ 		case FB_BLANK_UNBLANK:
++			gf_dev->fb_black = 0;
+ 			if (gf_dev->device_available == 1) {
+-				gf_dev->fb_black = 0;
+ #ifdef GF_FASYNC
+ 				if (gf_dev->async) {
+ 					kill_fasync(&gf_dev->async, SIGIO, POLL_IN);
+@@ -575,7 +578,6 @@ static int driver_init_partial(struct gf_dev *gf_dev)
+ 			"gf", gf_dev);
+ #endif
+ 	if (!ret) {
+-		enable_irq_wake(gf_dev->irq);
+ 		gf_dev->irq_enabled = 1;
+ 		gf_disable_irq(gf_dev);
+ 	}
+@@ -871,7 +873,7 @@ static int gf_suspend(struct spi_device *spi, pm_message_t mesg)
+ static int gf_suspend(struct platform_device *pdev, pm_message_t state)
+ #endif
+ {
+-	pr_info(KERN_ERR "gf_suspend_test.\n");
++	pr_debug("gf_suspend_test.\n");
+ 	return 0;
+ }
+ 
+@@ -881,7 +883,7 @@ static int gf_resume(struct spi_device *spi)
+ static int gf_resume(struct platform_device *pdev)
+ #endif
+ {
+-	pr_info(KERN_ERR "gf_resume_test.\n");
++	pr_debug("gf_resume_test.\n");
+ 	return 0;
+ }
+ 
+-- 
+2.34.1
+

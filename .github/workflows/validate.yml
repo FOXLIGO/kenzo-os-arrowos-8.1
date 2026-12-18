@@ -32,7 +32,7 @@ jobs:
           assert len(data["opengapps_setup_bloat_dirs"]) == 10
 
           patches = sorted(glob.glob("kernel/patches/*.patch"))
-          assert len(patches) == 19, f"Expected 19 kernel patches, got {len(patches)}"
+          assert len(patches) == 22, f"Expected 22 kernel patches, got {len(patches)}"
 
           text_exts = (".prop", ".rc", ".sh", ".conf", ".ini", ".qcom")
           checked = 0

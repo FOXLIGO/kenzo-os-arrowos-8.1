@@ -1,7 +1,7 @@
 From cc18a57f98a3b6e4c2185f0ca11cf3047ea229a9 Mon Sep 17 00:00:00 2001
 From: Jin Qian <jinqian@google.com>
 Date: Tue, 8 Aug 2017 12:02:13 -0700
-Subject: [PATCH 06/19] uid_sys_stats: fix overflow when io usage delta is
+Subject: [PATCH 06/22] uid_sys_stats: fix overflow when io usage delta is
  negative
 
 Setuid can cause negative delta. Check this and update total usage only

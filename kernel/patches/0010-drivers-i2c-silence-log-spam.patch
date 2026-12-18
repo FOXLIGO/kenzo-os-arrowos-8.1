@@ -1,7 +1,7 @@
 From 6607cf3e653b1f53775342fb7ceb44b5914239ac Mon Sep 17 00:00:00 2001
 From: Nathan Chancellor <natechancellor@gmail.com>
 Date: Thu, 4 May 2017 23:17:05 -0700
-Subject: [PATCH 10/19] drivers: i2c: silence log spam
+Subject: [PATCH 10/22] drivers: i2c: silence log spam
 
 Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
 ---

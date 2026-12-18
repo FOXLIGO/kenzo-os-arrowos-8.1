@@ -1,7 +1,7 @@
 From f174970053c52043e7069dd0236e297b0a613a13 Mon Sep 17 00:00:00 2001
 From: Nathan Chancellor <natechancellor@gmail.com>
 Date: Fri, 5 May 2017 16:52:39 -0700
-Subject: [PATCH 09/19] drivers: clk: qcom: silence another kernel warning
+Subject: [PATCH 09/22] drivers: clk: qcom: silence another kernel warning
 
 Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
 ---

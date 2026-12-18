@@ -1,7 +1,7 @@
 From 35d45c8d23d56a321a56afe89bb89bb4bcd38445 Mon Sep 17 00:00:00 2001
 From: Pekka Enberg <penberg@kernel.org>
 Date: Fri, 15 May 2015 13:45:40 -0700
-Subject: [PATCH 02/19] UPSTREAM: Input: evdev - use kvfree() in
+Subject: [PATCH 02/22] UPSTREAM: Input: evdev - use kvfree() in
  evdev_release()
 
 Use kvfree() instead of open-coding it.

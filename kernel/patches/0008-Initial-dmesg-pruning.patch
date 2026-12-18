@@ -1,7 +1,7 @@
 From ff5ba247523afd037e1b2a4151a2fb69031e5e92 Mon Sep 17 00:00:00 2001
 From: Nathan Chancellor <natechancellor@gmail.com>
 Date: Wed, 22 Feb 2017 18:46:16 -0700
-Subject: [PATCH 08/19] Initial dmesg pruning
+Subject: [PATCH 08/22] Initial dmesg pruning
 
 These are all of the annoying messages on just the stock kernel...
 

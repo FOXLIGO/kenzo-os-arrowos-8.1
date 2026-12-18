@@ -1,7 +1,7 @@
 From 985e11840ca8a7a08b7d76f18347de6bcb09b105 Mon Sep 17 00:00:00 2001
 From: klozz <xxx.reptar.rawrr.xxx@gmail.com>
 Date: Thu, 23 Feb 2017 17:49:17 -0600
-Subject: [PATCH 05/19] crypto: use -O3
+Subject: [PATCH 05/22] crypto: use -O3
 
 Signed-off-by: klozz <xxx.reptar.rawrr.xxx@gmail.com>
 ---

@@ -1,7 +1,7 @@
 From 313211f6c905baa10c3426b02f5b8dcb215bd66d Mon Sep 17 00:00:00 2001
 From: Foxligo <322408926+slayergaming47786-cyber@users.noreply.github.com>
 Date: Fri, 18 Dec 2026 03:37:08 +0530
-Subject: [PATCH 18/19] arm64: configs: kenzo: configure Kenzo-OS Category A
+Subject: [PATCH 18/22] arm64: configs: kenzo: configure Kenzo-OS Category A
  upgrades
 
 ---

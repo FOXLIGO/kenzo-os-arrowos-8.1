@@ -1,7 +1,7 @@
 From 9d0886d16c18ca3b9f96a262a465da23c427592c Mon Sep 17 00:00:00 2001
 From: Nathan Chancellor <natechancellor@gmail.com>
 Date: Thu, 4 May 2017 23:07:07 -0700
-Subject: [PATCH 13/19] drivers: pci: msm: quiet some log spam
+Subject: [PATCH 13/22] drivers: pci: msm: quiet some log spam
 
 Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
 ---

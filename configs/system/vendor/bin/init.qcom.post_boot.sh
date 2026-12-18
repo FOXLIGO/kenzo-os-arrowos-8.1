@@ -59,8 +59,8 @@ echo 1 > /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk
 if [ $MemTotal -gt 2097152 ]; then
     echo 10 > /sys/module/process_reclaim/parameters/pressure_min
     echo 1024 > /sys/module/process_reclaim/parameters/per_swap_size
-    echo "18432,24576,32768,49152,73728,102400" > /sys/module/lowmemorykiller/parameters/minfree
-    echo 110592 > /sys/module/lowmemorykiller/parameters/vmpressure_file_min
+    echo "12288,16384,22528,32768,45056,65536" > /sys/module/lowmemorykiller/parameters/minfree
+    echo 73728 > /sys/module/lowmemorykiller/parameters/vmpressure_file_min
     echo 80 > /proc/sys/vm/swappiness
 else
     echo 10 > /sys/module/process_reclaim/parameters/pressure_min

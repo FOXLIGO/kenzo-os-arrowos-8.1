@@ -4,6 +4,22 @@ All notable releases, incremental tuning patches, bug fixes, custom kernel build
 
 ---
 
+## v1.1.0 & kernel-v1.1 — Deep-Sleep, ZRAM & Power-Button-Only Wake Update · 2026-12-19
+
+**ROM Archive:** `ArrowOS-8.1-kenzo-FINAL.zip` (`533,225,921` bytes / `508.52 MiB`) · SHA-256 `9317BE16F83798FF4D1A1630C1A35368CB8EB83D742E9A94BF9B955584534D14`  
+**Kernel Archive:** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`13,148,064` bytes / `12.54 MiB`) · SHA-256 `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D`
+
+### Highlights (`patch-v9` + `Kenzo-OS Kernel v1.1`)
+- **Power-Button-Only Screen Wake & Screen-On Fingerprint (`Kernel v1.1`):**
+  - Disabled `CONFIG_WAKE_GESTURES` (`ft5x06_ts.c` loop var build fix `40c466db` + `defconfig` `# CONFIG_WAKE_GESTURES is not set`), forcing `ft5x06_ts_suspend()` to cleanly disable touch IRQ, enter `FT_PMODE_HIBERNATE`, and shut down touch power rails (`ft5x06_power_on`) whenever the display is off.
+  - Updated `drivers/input/fingerprint/goodix/gf_spi.c` (`da681e3d`): removed `enable_irq_wake(gf_dev->irq)` so accidental pocket/finger touches never wake the phone from deep sleep, gated `gf_irq()` on `!gf.fb_black` so Goodix unlocks only after the Power button wakes the screen (`FB_BLANK_UNBLANK`), and downgraded `gf_suspend_test` / `gf_resume_test` `KERN_ERR` noise to `pr_debug`.
+- **LMK / `kswapd` Reclaim Headroom (`init.qcom.post_boot.sh` & `init.arrow.rc`):**
+  - Rebalanced 3 GB LMK `minfree` (`12288,16384,22528,32768,45056,65536` / `48..256 MB`, `vmpressure_file_min=73728`) paired with `vm.extra_free_kbytes=36864` (`u:r:init:s0`, `0` SELinux denials) so `kswapd` activates `lz4` ZRAM reclaim before LMK kills cached apps.
+  - Silenced `persist.vendor.qti.telephony.vt_cam_interface=0`, `persist.radio.VT_ENABLE=0`, `persist.radio.VT_HYBRID_ENABLE=0`, `persist.dbg.wfc_avail_ovr=0`, and `net.lte.ims.data.enabled=false` in `build.prop`.
+- **Verified Live Results (`efb4e900`):** Cold boot **`25.62s`**, battery **`26.2°C – 27.2°C`**, `0.00%` jank (`57/57` frames), `0` tunable `avc: denied`, `Magisk 30.7` auto-preserved.
+
+---
+
 ## kernel-v1.0 — Kenzo-OS Custom Kernel (`Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip`) · 2026-12-18
 
 **Artifact:** `Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip` (`13,153,425` bytes / `12.54 MiB`)  

@@ -1,7 +1,7 @@
 From 197e300a0b2ea8f972ce9a176a74fc75d4db3119 Mon Sep 17 00:00:00 2001
 From: Foxligo <322408926+slayergaming47786-cyber@users.noreply.github.com>
 Date: Fri, 18 Dec 2026 03:39:08 +0530
-Subject: [PATCH 19/19] kbuild: disable maybe-uninitialized warnings under -O2
+Subject: [PATCH 19/22] kbuild: disable maybe-uninitialized warnings under -O2
 
 ---
  Makefile | 2 +-
