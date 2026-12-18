@@ -8,11 +8,11 @@
 [![Device](https://img.shields.io/badge/Device-Xiaomi%20Redmi%20Note%203%20(kenzo%2Fkate)-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)](docs/FLASHING_GUIDE.md)
 [![Android](https://img.shields.io/badge/Android-8.1.0%20Oreo-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#)
 [![Base](https://img.shields.io/badge/Base-ArrowOS%208.1%20OFFICIAL-0078D7?style=for-the-badge)](#)
-[![Release](https://img.shields.io/badge/Download-v1.2.0%20(509.47%20MiB)-success?style=for-the-badge&logo=github)](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases/latest)
+[![Release](https://img.shields.io/badge/Download-v1.2.0%20(509.47%20MiB)-success?style=for-the-badge&logo=github)](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/slayergaming47786-cyber/kenzo-os-arrowos-8.1/validate.yml?branch=main&style=for-the-badge&label=CI%20Validation)](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/actions/workflows/validate.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/FOXLIGO/kenzo-os-arrowos-8.1/validate.yml?branch=main&style=for-the-badge&label=CI%20Validation)](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/actions/workflows/validate.yml)
 
-[**Download ROM ZIP**](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases/latest) · [**A-to-Z Architecture**](docs/ARCHITECTURE.md) · [**Debloat Manifest (60 Dirs)**](docs/DEBLOAT_LIST.md) · [**Flashing Guide**](docs/FLASHING_GUIDE.md) · [**Changelog**](CHANGELOG.md)
+[**Download ROM ZIP**](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/latest) · [**A-to-Z Architecture**](docs/ARCHITECTURE.md) · [**Debloat Manifest (60 Dirs)**](docs/DEBLOAT_LIST.md) · [**Flashing Guide**](docs/FLASHING_GUIDE.md) · [**Changelog**](CHANGELOG.md)
 
 </div>
 
@@ -151,7 +151,7 @@ kenzo-os-arrowos-8.1/
 ## Quick Flashing Guide
 
 ### Download
-Grab verified releases from **[GitHub Releases](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases)**:
+Grab verified releases from **[GitHub Releases](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases)**:
 - **All-in-One ROM (`v1.2.0`, Kernel v1.1 Included):** `ArrowOS-8.1-kenzo-FINAL.zip` (`509.47 MiB`) + `.sha256`
 - **Standalone Kernel (`kernel-v1.1`, for existing ArrowOS 8.1 users only):** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`12.54 MiB`) + `.sha256`
 
@@ -185,4 +185,4 @@ Grab verified releases from **[GitHub Releases](https://github.com/slayergaming4
 - **[topjohnwu](https://github.com/topjohnwu/Magisk)** — Magisk `30.7` root & `addon.d` survival framework
 - **[OpenGApps](https://opengapps.org/)** — Minimal `arm64` 8.1 Pico package base
 
-Maintained by **[@slayergaming47786-cyber](https://github.com/slayergaming47786-cyber)**.
+Maintained by **[@FOXLIGO](https://github.com/FOXLIGO)**.
