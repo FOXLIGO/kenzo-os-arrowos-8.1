@@ -4,6 +4,21 @@ All notable releases, incremental tuning patches, bug fixes, custom kernel build
 
 ---
 
+## v1.2.0 — All-in-One ROM + Baked Kenzo-OS Kernel v1.1 (`ArrowOS-8.1-kenzo-FINAL.zip`) · 2026-12-19
+
+**All-in-One ROM Archive:** `ArrowOS-8.1-kenzo-FINAL.zip` (`534,215,497` bytes / `509.47 MiB`) · SHA-256 `D46438A2862324786E15E8CFE517D76D21184611735ADEF9AB6377E9BF1BB3DC`  
+**Standalone Kernel Archive:** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`13,148,064` bytes / `12.54 MiB`) · SHA-256 `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D`
+
+### Highlights
+- **Single-ZIP All-in-One Flash (`scripts/build_slim_zip.py --boot-img`):**
+  - Replaced the untouched stock `boot.img` inside `ArrowOS-8.1-kenzo-FINAL.zip` with `boot_kenzo_v1_1.img` (`11,943,936` bytes, clean stock ramdisk + `Kenzo-OS Kernel v1.1` `Image.gz-dtb`, `KERNEL_SZ=10243829`, `KERNEL_DTB_SZ=253861`).
+  - Flashing **`ArrowOS-8.1-kenzo-FINAL.zip`** alone now installs **both** the tuned `v1.1.0` slim `/system` (`system.new.dat.br`) and **`3.10.108-Kenzo-OS-g40c466db`** (`Kenzo-OS Kernel v1.1`) in a single TWRP flash.
+- **Verified Single-ZIP Flash Live on `efb4e900`:**
+  - TWRP `twrp install /sdcard/ArrowOS-8.1-kenzo-FINAL.zip`: `RC=0` (`90s`), automatically restored `70-gapps.sh` + `99-magisk.sh` (`Magisk 30.7` auto-patched `boot.img` in-place).
+  - Cold boot `29.00s`, `3.10.108-Kenzo-OS-g40c466db #2 SMP PREEMPT`, `Magisk 30.7:MAGISKSU`, Cromite WebView `138.0.7204.169`, `extra_free_kbytes=36864`, LMK `minfree=12288..65536`, `1,023 MB` ZRAM, `westwood` + `WireGuard 1.0.20220627`, `5 GHz` Wi-Fi (`433 Mbps`, `-43 dBm`), `/sys/android_touch` absent, Goodix `fb_black` gate + `ft5x06_power_on` verified, `26.7°C`, `0` crashes, `0` tunable `avc: denied`.
+
+---
+
 ## v1.1.0 & kernel-v1.1 — Deep-Sleep, ZRAM & Power-Button-Only Wake Update · 2026-12-19
 
 **ROM Archive:** `ArrowOS-8.1-kenzo-FINAL.zip` (`533,225,921` bytes / `508.52 MiB`) · SHA-256 `9317BE16F83798FF4D1A1630C1A35368CB8EB83D742E9A94BF9B955584534D14`  

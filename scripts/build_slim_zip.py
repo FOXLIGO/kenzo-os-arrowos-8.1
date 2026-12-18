@@ -39,7 +39,7 @@ def build_slim_updater_script(stock_script: str, opengapps_bloat: list[str]) -> 
         final_lines.append(line)
         if line.startswith('ui_print("Target:'):
             final_lines.append(
-                'ui_print("Kenzo Optimized Slim Edition (50 bloat dirs purged + Cromite WebView 138 + WiFi/UI/sysctl/init baked in)");'
+                'ui_print("Kenzo OS Slim Edition (50 bloat dirs purged + Cromite WebView 138 + Kenzo-OS Kernel v1.1)");'
             )
     return "\n".join(final_lines) + "\n"
 
@@ -48,6 +48,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build standalone ArrowOS-8.1-kenzo-FINAL.zip.")
     parser.add_argument("--source-zip", default=os.path.join(REPO_ROOT, "source", "Arrow-v8.1-kenzo-OFFICIAL-20180901.zip"))
     parser.add_argument("--sdat-dir", default=os.path.join(REPO_ROOT, "work", "stage_slim", "out"))
+    parser.add_argument("--boot-img", default="", help="Optional custom boot.img path (defaults to boot.img inside source ZIP)")
     parser.add_argument("--debloat-json", default=os.path.join(REPO_ROOT, "configs", "debloat_list.json"))
     parser.add_argument("--out-zip", default=os.path.join(REPO_ROOT, "builds", "ArrowOS-8.1-kenzo-FINAL.zip"))
     args = parser.parse_args()
@@ -68,11 +69,16 @@ def main():
             "install/bin/backuptool.functions",
             "install/bin/backuptool.sh",
             "file_contexts.bin",
-            "boot.img",
         ]
         with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zout:
             for name in copy_entries:
                 zout.writestr(name, zsrc.read(name))
+            if args.boot_img:
+                if not os.path.isfile(args.boot_img):
+                    raise FileNotFoundError(f"Custom boot.img not found: {args.boot_img}")
+                zout.write(args.boot_img, "boot.img")
+            else:
+                zout.writestr("boot.img", zsrc.read("boot.img"))
             zout.writestr("META-INF/com/google/android/updater-script", slim_us.encode("utf-8"))
             zout.write(os.path.join(args.sdat_dir, "system.patch.dat"), "system.patch.dat")
             zout.write(os.path.join(args.sdat_dir, "system.transfer.list"), "system.transfer.list")

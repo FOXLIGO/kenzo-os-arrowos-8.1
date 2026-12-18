@@ -96,23 +96,24 @@ Snapdragon 650 (`MSM8956`) pairs 4x efficiency **Cortex-A53** cores (`cpu0–3`,
 
 ## 5. `Kenzo-OS` Kernel v1.1 & Physical Image Repack Pipeline
 
-- **Optional Custom Kernel (`kernel/` — `3.10.108-Kenzo-OS-g40c466db`):**
-  - Stock `boot.img` (`10,956,800` bytes) remains inside `ArrowOS-8.1-kenzo-FINAL.zip` as the unmodified fallback, while **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** (`12.54 MiB`) delivers Category-A upgrades plus Power-Button-Only wake (`# CONFIG_WAKE_GESTURES is not set` + Goodix `gf_irq` `!fb_black` gate) via AnyKernel3 (`split_boot` + `flash_boot` preserving `Magisk 30.7` ramdisk).
+- **Baked Custom Kernel (`kernel/` — `3.10.108-Kenzo-OS-g40c466db`):**
+  - `ArrowOS-8.1-kenzo-FINAL.zip` (`v1.2.0`, `509.47 MiB`) embeds `boot_kenzo_v1_1.img` (`11,943,936` bytes: clean stock ramdisk + `Kenzo-OS Kernel v1.1` `Image.gz-dtb` with `KERNEL_SZ=10243829` & `KERNEL_DTB_SZ=253861`) directly inside `boot.img` so a single ROM flash delivers Category-A kernel upgrades plus Power-Button-Only wake (`# CONFIG_WAKE_GESTURES is not set` + Goodix `gf_irq` `!fb_black` gate).
+  - **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** (`12.54 MiB`) remains available for standalone kernel-only upgrades via AnyKernel3 (`split_boot` + `flash_boot` preserving `Magisk 30.7` ramdisk).
   - Full patch list, upstream commit base (`684a9611`), and build guide are in [`kernel/README.md`](../kernel/README.md).
 - **Reproducible Offline Trim & Repack (`scripts/`):**
   1. `scripts/build_slim_sys.py` edits a copy of stock `system.img` in-place in user-space via **`debugfs -w`**, removing all `50` ROM bloat dirs, writing the `11` modded files with exact stock `uid`/`gid`/`mode`/`security.selinux` extended attributes, running `e2fsck -f -y` (`0.0% non-contiguous`), and zeroing freed blocks via **`zerofree`**.
   2. `scripts/pack_sdat.py` reads `dumpe2fs` free block ranges into Android sparse `DONT_CARE` (`0xCAC3` -> `erase`) chunks, converts to Oreo `v4` `system.new.dat` + `system.transfer.list` via `img2sdat.py`, verifies exact bit-for-bit `sdat2img.py` SHA-256 round-trip + `e2fsck -f -n`, and compresses via **`brotli -q 6`**.
-  3. `scripts/build_slim_zip.py` packs the final `11`-entry standalone flashable ZIP (`508.52 MiB`, CRC verified).
+  3. `scripts/build_slim_zip.py` packs the final `11`-entry standalone flashable ZIP (passing `--boot-img work/kernel_plan/boot_kenzo_v1_1.img`, `509.47 MiB`, CRC verified).
 
 ---
 
 ## 6. Verified Live Device Telemetry
 
-Measured directly on live `kenzo` (`3 GB / 32 GB`) after flashing `ArrowOS-8.1-kenzo` (`patch-v9` + `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`):
+Measured directly on live `kenzo` (`3 GB / 32 GB`) after flashing all-in-one `ArrowOS-8.1-kenzo-FINAL.zip` (`v1.2.0` single-ZIP flash with `Kenzo-OS Kernel v1.1` built in):
 
 | Metric | Observed Result |
 |---|---|
-| **Cold Boot Time** | **`25.62s`** *(with `Kenzo-OS Kernel v1.1`)* · `26.53s` *(`v1.0`)* · `28.11s` *(stock `boot.img`)* |
+| **Cold Boot Time** | **`25.62s – 29.00s`** *(`29.00s` fresh single-ZIP flash)* · `26.53s` *(`v1.0`)* · `28.11s` *(stock `boot.img`)* |
 | **Root & Safety Integrity** | `Magisk 30.7:MAGISKSU` (`addon.d` & AnyKernel3 auto-survived) |
 | **Cromite WebView** | `(com.android.webview, 138.0.7204.169)`, `Valid package`, `relros: 2/2` |
 | **Idle & Charging Temp** | **`26.2°C – 27.2°C`** *(post-kernel flash USB charge)* · `29.7°C – 32.0°C` *(stock kernel)* |

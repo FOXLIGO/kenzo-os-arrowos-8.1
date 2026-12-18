@@ -8,7 +8,7 @@
 [![Device](https://img.shields.io/badge/Device-Xiaomi%20Redmi%20Note%203%20(kenzo%2Fkate)-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)](docs/FLASHING_GUIDE.md)
 [![Android](https://img.shields.io/badge/Android-8.1.0%20Oreo-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#)
 [![Base](https://img.shields.io/badge/Base-ArrowOS%208.1%20OFFICIAL-0078D7?style=for-the-badge)](#)
-[![Release](https://img.shields.io/badge/Download-v1.1.0%20(508.52%20MiB)-success?style=for-the-badge&logo=github)](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases/latest)
+[![Release](https://img.shields.io/badge/Download-v1.2.0%20(509.47%20MiB)-success?style=for-the-badge&logo=github)](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/slayergaming47786-cyber/kenzo-os-arrowos-8.1/validate.yml?branch=main&style=for-the-badge&label=CI%20Validation)](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/actions/workflows/validate.yml)
 
@@ -32,13 +32,13 @@ Unlike typical debloat scripts that merely delete APKs during recovery install w
 |---|---|
 | **Base ROM** | `Arrow-v8.1-kenzo-OFFICIAL-20180901.zip` (Android `8.1.0`, Security Patch `2018-08`) |
 | **Target Hardware** | Xiaomi Redmi Note 3 (`kenzo` / `kate`) · Snapdragon 650 (`MSM8956`) · `3 GB / 32 GB` |
-| **Release Archive** | `ArrowOS-8.1-kenzo-FINAL.zip` — **`533,225,921` bytes (`508.52 MiB`)** *(down from `608.00 MiB` overlay build)* |
-| **Release SHA-256** | `9317BE16F83798FF4D1A1630C1A35368CB8EB83D742E9A94BF9B955584534D14` |
-| **ROM `boot.img` & Custom Kernel** | Stock `10,956,800` B `boot.img` in ROM ZIP + **`Kenzo-OS Kernel v1.1`** (`3.10.108-Kenzo-OS` AnyKernel3 ZIP, `12.54 MiB`, Magisk-preserving) |
+| **Release Archive** | `ArrowOS-8.1-kenzo-FINAL.zip` — **`534,215,497` bytes (`509.47 MiB`)** *(All-in-One Slim ROM + `Kenzo-OS Kernel v1.1` built into `boot.img`)* |
+| **Release SHA-256** | `D46438A2862324786E15E8CFE517D76D21184611735ADEF9AB6377E9BF1BB3DC` |
+| **Built-In Kernel** | **`3.10.108-Kenzo-OS-g40c466db`** (`Kenzo-OS Kernel v1.1` baked into ROM `boot.img` + standalone `12.54 MiB` AK3 ZIP) |
 | **Web Engine** | **Cromite SystemWebView `138.0.7204.169`** (`arm64-v8a + armeabi-v7a`, `minSdk 26`, `targetSdk 35`) |
 | **Purged Bloat** | **`60` directories** (`50` physically purged in `system.new.dat.br` + `10` OpenGApps setup bloat cleaned in `updater-script`) |
 | **Boot Animation** | Custom `Cuts` animation (`600x600`, `35 fps`, `#000000` background, `142 KB`, `ZIP_STORED`) |
-| **Verified Boot Time** | **`25.62s`** *(with `Kenzo-OS Kernel v1.1`)* · `26.53s` *(`v1.0`)* · `28.11s` *(stock `boot.img`)* |
+| **Verified Boot Time** | **`25.62s – 29.00s`** *(`Kenzo-OS Kernel v1.1` single-ZIP flash)* · `26.53s` *(`v1.0`)* · `28.11s` *(stock `boot.img`)* |
 | **Verified Thermals & RAM** | **`26.2°C – 32.0°C`** cool idle/charging · **`1,009 – 1,268 MB`** usable free RAM + **`1,023 MB` `lz4` ZRAM** |
 | **Stability Check** | **`0`** tunable SELinux `avc: denied` · **`0`** crashes · **`5 GHz` Wi-Fi (`433 Mbps`)** · **Power-button-only wake** |
 
@@ -68,9 +68,9 @@ All `50` stock ROM/Qualcomm bloat directories (`~88.4 MiB` apps/libs/overlays + 
 ### 3. 3 GB RAM, `lz4` ZRAM, LMK & eMMC I/O Optimization
 - **ZRAM Doubled & Upgraded (`vendor/etc/fstab.qcom`, `init.qcom.rc`):**
   - Expanded from `512 MB` -> **`1024 MB`** (`1073741824` bytes) and switched compressor from `lzo` to faster **`lz4`** before `swapon_all`.
-- **Balanced 3 GB LMK & VM (`vendor/bin/init.qcom.post_boot.sh`, `build.prop`):**
-  - `minfree`: `18432,24576,32768,49152,73728,102400` (`72 / 96 / 128 / 192 / 288 / 400 MB`)
-  - `vmpressure_file_min=110592`
+- **Balanced 3 GB LMK & VM (`vendor/bin/init.qcom.post_boot.sh`, `etc/init/init.arrow.rc`, `build.prop`):**
+  - `minfree`: `12288,16384,22528,32768,45056,65536` (`48 / 64 / 88 / 128 / 176 / 256 MB`)
+  - `vmpressure_file_min=73728` & `vm.extra_free_kbytes=36864` (`u:r:init:s0`, headroom so `kswapd` uses `lz4` ZRAM before LMK kills cached apps)
   - `vm.swappiness=80` *(reduced from `100` to cut ZRAM compression CPU heat)*
   - `vm.vfs_cache_pressure=60` & `vm.dirty_background_ratio=10`
   - `ro.sys.fw.bg_apps_limit=12` *(tightened from `55`)*
@@ -101,13 +101,13 @@ All `50` stock ROM/Qualcomm bloat directories (`~88.4 MiB` apps/libs/overlays + 
 
 ---
 
-### 7. Custom `Kenzo-OS` Kernel v1.1 (`3.10.108-Kenzo-OS`)
-- **Zero-Bug Stability-First Kernel ([`kernel/README.md`](kernel/README.md)):** Built from `ArrowOS-Devices/android_kernel_xiaomi_msm8956` (`arrow-8.x` @ `684a9611`) with AOSP `aarch64-linux-android-4.9`:
+### 7. Pre-Baked `Kenzo-OS` Kernel v1.1 (`3.10.108-Kenzo-OS`)
+- **Zero-Bug Stability-First Kernel ([`kernel/README.md`](kernel/README.md)):** Built from `ArrowOS-Devices/android_kernel_xiaomi_msm8956` (`arrow-8.x` @ `684a9611`) with AOSP `aarch64-linux-android-4.9` and **pre-baked directly into `ArrowOS-8.1-kenzo-FINAL.zip`'s `boot.img`** — flashing this single ROM ZIP installs both the slim ROM and custom kernel in one step:
   - **`-O2` Speed Optimization + `crypto/` `-O3`:** Replaces `-Os` for snappier scheduling, UI rendering, and hardware crypto throughput.
   - **Power-Button-Only Sleep Wake & Screen-On FP (`v1.1`):** Disabled `# CONFIG_WAKE_GESTURES` (forcing `ft5x06_ts` full hardware rail power-off on suspend), removed Goodix `enable_irq_wake()`, gated `gf_irq()` on `!gf.fb_black` (unlocks normally after Power button turns screen ON), and downgraded `gf_suspend_test` / `gf_resume_test` `KERN_ERR` noise to `pr_debug`.
   - **Networking & VPN:** `TCP Westwood+` default congestion control, `MSG_FASTOPEN` (`tcp_fastopen = 1`), and upgraded **`WireGuard v1.0.20220627`** (`CONFIG_WIREGUARD=y`).
   - **Efficiency & Cleanliness:** `CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y`, `LZ4` / `LZ4HC` crypto enabled, `CORESIGHT` disabled, `evdev` `kvfree` fix, `uid_sys_stats` overflow fix, `sched/rt` rq lock fix, and `10` `dmesg` spam cuts.
-  - **AnyKernel3 Flasher (`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`):** `split_boot` + `flash_boot` preserves existing `Magisk 30.7` ramdisk automatically without reflashing Magisk.
+  - **Standalone Kernel ZIP (`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`):** Also published separately (`AnyKernel3`) for users who only want to upgrade the kernel on an existing ArrowOS 8.1 setup without overwriting Magisk.
 
 > Deep-dive subsystem diffs & metrics documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`kernel/README.md`](kernel/README.md).
 
@@ -141,7 +141,7 @@ kenzo-os-arrowos-8.1/
 │   ├── build_slim_zip.py       # Flashable TWRP ROM ZIP packager
 │   ├── sdat2img.py             # Android sparse data image unpacker
 │   └── img2sdat/               # Oreo v4 sparse-to-dat converter (xpirt/img2sdat)
-├── CHANGELOG.md                # Full v1 -> patch-v8 -> v1.0.0 + kernel-v1.0 release history
+├── CHANGELOG.md                # Full v1 -> patch-v9 -> v1.2.0 + kernel-v1.1 release history
 ├── LICENSE                     # Apache License 2.0
 └── README.md
 ```
@@ -151,23 +151,22 @@ kenzo-os-arrowos-8.1/
 ## Quick Flashing Guide
 
 ### Download
-Grab both verified packages from **[GitHub Releases](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases)**:
-- **ROM:** `ArrowOS-8.1-kenzo-FINAL.zip` (`508.52 MiB`) + `.sha256`
-- **Custom Kernel (Optional / Recommended):** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`12.54 MiB`) + `.sha256`
+Grab verified releases from **[GitHub Releases](https://github.com/slayergaming47786-cyber/kenzo-os-arrowos-8.1/releases)**:
+- **All-in-One ROM (`v1.2.0`, Kernel v1.1 Included):** `ArrowOS-8.1-kenzo-FINAL.zip` (`509.47 MiB`) + `.sha256`
+- **Standalone Kernel (`kernel-v1.1`, for existing ArrowOS 8.1 users only):** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`12.54 MiB`) + `.sha256`
 
 ### Clean Flash (New Device / Fresh Setup)
 1. Boot into **TWRP Recovery** (`Vol Up + Power`) and backup `Boot + System + Data`.
 2. **Wipe -> Advanced Wipe:** `Dalvik / ART Cache`, `System`, `Data`, `Cache`.
 3. **Install:**
-   1. `ArrowOS-8.1-kenzo-FINAL.zip`
+   1. `ArrowOS-8.1-kenzo-FINAL.zip` *(installs both the slim ROM and `Kenzo-OS Kernel v1.1` automatically)*
    2. *(Optional)* **OpenGApps ARM64 8.1 Pico**
    3. *(Optional)* **Magisk ZIP**
-   4. *(Optional)* `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` *(auto-preserves Magisk ramdisk)*
 4. **Reboot System**!
 
 ### Dirty Flash / Kernel-Only Flash
-- **Dirty Flash ROM:** Decrypt `/data` in TWRP, flash `ArrowOS-8.1-kenzo-FINAL.zip` (+ Magisk ZIP + `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`), and reboot.
-- **Kernel-Only Update (Existing ArrowOS 8.1 / Kenzo OS):** Flash **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** in TWRP and reboot — AnyKernel3 keeps `Magisk 30.7` and `/data` untouched.
+- **Dirty Flash ROM (`v1.2.0`):** Decrypt `/data` in TWRP and flash **`ArrowOS-8.1-kenzo-FINAL.zip`** — `addon.d` auto-restores OpenGApps and `Magisk 30.7` over the new `Kenzo-OS Kernel v1.1` `boot.img` in a single flash!
+- **Kernel-Only Update (Existing ArrowOS 8.1 / older Kenzo OS):** Flash **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** in TWRP and reboot — AnyKernel3 keeps `Magisk 30.7` and `/data` untouched.
 
 > Full step-by-step instructions, optional `/data` Doze/animation/ART tweaks, and source rebuild instructions are in [`docs/FLASHING_GUIDE.md`](docs/FLASHING_GUIDE.md).
 

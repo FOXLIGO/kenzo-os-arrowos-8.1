@@ -6,8 +6,8 @@ Supported devices: **Xiaomi Redmi Note 3 (`kenzo`)** & **Redmi Note 3 SE (`kate`
 
 ## Downloads
 Grab the verified release archives from **[GitHub Releases](../../releases)**:
-- **ROM:** `ArrowOS-8.1-kenzo-FINAL.zip` (`508.52 MiB` / `533,225,921` bytes) + `.sha256` (`9317BE16F83798FF4D1A1630C1A35368CB8EB83D742E9A94BF9B955584534D14`)
-- **Custom Kernel (Optional / Recommended):** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`12.54 MiB` / `13,148,064` bytes) + `.sha256` (`FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D`)
+- **All-in-One ROM (`v1.2.0`, Includes `Kenzo-OS Kernel v1.1`):** `ArrowOS-8.1-kenzo-FINAL.zip` (`509.47 MiB` / `534,215,497` bytes) + `.sha256` (`D46438A2862324786E15E8CFE517D76D21184611735ADEF9AB6377E9BF1BB3DC`)
+- **Standalone Kernel (`kernel-v1.1`, only needed if keeping another ArrowOS 8.1 ROM):** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`12.54 MiB` / `13,148,064` bytes) + `.sha256` (`FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D`)
 
 Always verify the SHA-256 checksum before flashing!
 
@@ -24,10 +24,9 @@ Always verify the SHA-256 checksum before flashing!
    - `Cache`
    *(Do **NOT** wipe Internal Storage unless starting completely from zero.)*
 4. Go to **Install** and flash:
-   1. `ArrowOS-8.1-kenzo-FINAL.zip` *(flashes baked `/system` + stock `boot.img`)*
+   1. `ArrowOS-8.1-kenzo-FINAL.zip` *(flashes both baked `/system` + `Kenzo-OS Kernel v1.1` `boot.img` automatically)*
    2. **OpenGApps ARM64 8.1 Pico** *(if you want Google Play Store & GMS — optional)*
    3. **Magisk ZIP (v30.7 or compatible)** *(optional, for root)*
-   4. `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` *(optional custom `-O2` + WireGuard + Westwood+ + power-button-only wake kernel; auto-preserves Magisk ramdisk)*
 5. Wipe `Cache/Dalvik` if prompted and **Reboot System**.
    *(First boot runs ~25–35 seconds; `SetupWizard` and unused OpenGApps bloat stay clean.)*
 
@@ -39,11 +38,11 @@ If you are already running ArrowOS 8.1 (with existing apps, logins, Wi-Fi passwo
 
 1. Boot into **TWRP** -> decrypt `/data` (required so `addon.d` can access `/data/adb/magisk` and `/sdcard`).
 2. *(Safety)* Create a quick **Boot + System** Nandroid backup before testing.
-3. Go to **Install -> select `ArrowOS-8.1-kenzo-FINAL.zip`**.
-   - `backuptool.sh` preserves `OpenGApps` (`70-gapps.sh`), `hosts` (`50-cm.sh`), and `Magisk` (`99-magisk.sh`).
+3. Go to **Install -> select `ArrowOS-8.1-kenzo-FINAL.zip`** *(single ZIP already contains `Kenzo-OS Kernel v1.1`)*.
+   - `backuptool.sh` preserves `OpenGApps` (`70-gapps.sh`), `hosts` (`50-cm.sh`), and `Magisk` (`99-magisk.sh` automatically re-patches `boot.img`).
    - `updater-script` cleans any `10` unwanted OpenGApps setup/TTS/sync packages right after restore.
-4. *(Recommended Safety)* Queue **Magisk ZIP** (and **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`**, if using the custom kernel) right after `FINAL.zip` in TWRP.
-5. **Reboot System** — all user apps, logins, Wi-Fi networks, and `/data` settings remain untouched.
+4. *(Recommended Safety if `/data` was skipped)* Queue **Magisk ZIP** after `FINAL.zip` only if `99-magisk.sh` was unavailable.
+5. **Reboot System** — all user apps, logins, Wi-Fi networks, root, custom kernel, and `/data` settings remain active.
 
 ---
 
@@ -101,7 +100,7 @@ If you want to customize [`configs/system/`](../configs/system/) or [`configs/de
    ```bash
    python3 scripts/build_slim_sys.py
    python3 scripts/pack_sdat.py
-   python3 scripts/build_slim_zip.py
+   python3 scripts/build_slim_zip.py --boot-img work/kernel_plan/boot_kenzo_v1_1.img
    ```
    Output ZIP is written and CRC-verified at `builds/ArrowOS-8.1-kenzo-FINAL.zip`.
 

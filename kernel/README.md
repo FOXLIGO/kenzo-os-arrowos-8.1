@@ -78,8 +78,10 @@ Then package into a clean AnyKernel3 flashable ZIP using an untouched checkout o
 python3 kernel/pack_ak3.py \
   --image ~/kenzo_kernel/out_kenzo/arch/arm64/boot/Image.gz-dtb \
   --ak3-dir /path/to/AnyKernel3 \
-  --out builds/Kenzo-OS-Kernel-v1.0-kenzo-AK3.zip
+  --out builds/Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip
 ```
+
+*(Note: `Kenzo-OS Kernel v1.1` is also pre-baked directly into `ArrowOS-8.1-kenzo-FINAL.zip` `v1.2.0` via `scripts/build_slim_zip.py --boot-img`.)*
 
 ---
 
