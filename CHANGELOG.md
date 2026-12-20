@@ -4,6 +4,14 @@ All notable releases, incremental tuning patches, bug fixes, custom kernel build
 
 ---
 
+## kernel-v2.1-sukisu-ovl — Native Android 8.1 `rules.c` Fix, `FQ_CODEL` & Public Kernel Repo · 2026-12-21
+- **Kernel Archive:** `Kenzo-OS-Kernel-v2.1-SukiSU-OVL-kenzo-AK3.zip` (`13,215,250` B / `12.60 MiB`) · SHA-256 `58C108A5793776DE0077737BBAC2602A8BCF684059257FD04A4AE8DFE16FBAF1`
+- **Public Kernel Source Repo:** https://github.com/FOXLIGO/android_kernel_xiaomi_msm8956 (`kenzo-os`, `kenzo-os-sukisu-ovl`, `kenzo-os-v2.1`)
+- **Added:** 4-line native Android `8.1` `rules.c` fix (`init -> adb_data_file lnk_file`, `init -> kernel security check_context`, `toolbox -> init fifo_file { read write getattr }`) + **`CONFIG_NET_SCH_FQ_CODEL=y`** (low-latency Wi-Fi AQM; skipped force-porting `tcp_bbr.c` due to missing `sch_fq` in `3.10`).
+- **Live Verification (`efb4e900`):** `8s` AK3 flash (`RC=0`), **`35s` cold boot**, `Enforcing`, `getprop_avc=0`, `resetprop_avc=0`, `check_context_avc=0`, `CONFIG_NET_SCH_FQ_CODEL=y`, `OverlayFS` AdBlock (`googleads` refused), `google.com`/`github.com`/`letsencrypt` TLS `200`, `YouTube RVX` mounted, `0` crashes.
+
+---
+
 ## v2.0.0 & kernel-v2.0-sukisu-ovl — Rebrand, Modern CA/Emoji/IME, SukiSU-Nova v3.0.0 & Linux 4.0 OverlayFS · 2026-12-21
 
 - **ROM Archive:** `KenzoOS-v2.0-FINAL.zip` (`519,152,376` B / `495.10 MiB`) · SHA-256 `B8264E7F0B476F3437DC4B04F02949363A804CFCB8F4C06610A0597BE6751AD7`

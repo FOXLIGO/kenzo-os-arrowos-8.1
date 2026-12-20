@@ -1,19 +1,20 @@
 # Kenzo-OS Kernels (`3.10.108-Kenzo-OS`)
 
-Two clean, stability-first **Linux `3.10.108`** kernels built from **ArrowOS 8.1 upstream source** (`ArrowOS-Devices/android_kernel_xiaomi_msm8956`, `arrow-8.x`) for **Xiaomi Redmi Note 3 (`kenzo` / `kate`)** — pick the one that fits your setup!
+Clean, stability-first **Linux `3.10.108`** kernels built from **ArrowOS 8.1 upstream source** (`ArrowOS-Devices/android_kernel_xiaomi_msm8956`, `arrow-8.x`) for **Xiaomi Redmi Note 3 (`kenzo` / `kate`)** — full public kernel source repo: **[`FOXLIGO/android_kernel_xiaomi_msm8956`](https://github.com/FOXLIGO/android_kernel_xiaomi_msm8956)** (`kenzo-os`, `kenzo-os-sukisu-ovl`, `kenzo-os-v2.1`).
 
-## Compare Both Kernels
+## Compare Kernels (`v2.1` Latest SukiSU vs `v1.1` Clean)
 
-| Detail | **`Kernel v2.0 (SukiSU + OverlayFS)`** | **`Kernel v1.1 (Without SukiSU / Clean)`** |
+| Detail | **`Kernel v2.1 (SukiSU + OVL + FQ_CODEL)`** | **`Kernel v1.1 (Without SukiSU / Clean)`** |
 |---|---|---|
-| **Download** | [`Kenzo-OS-Kernel-v2.0-SukiSU-OVL-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v2.0-sukisu-ovl) | [`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v1.1) |
-| **Size** | `13,212,303` B (`12.60 MiB`) | `13,148,064` B (`12.54 MiB`) |
-| **SHA-256** | `B87C58003248B84C9DFAF101E79B6400826BDBD5640C5FDB3F3C417FBE7F45E1` | `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D` |
-| **Pre-baked In** | `KenzoOS-v2.0-FINAL.zip` | `ArrowOS-8.1-kenzo-FINAL.zip` (`v1.2.0`) |
+| **Download** | [`Kenzo-OS-Kernel-v2.1-SukiSU-OVL-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v2.1-sukisu-ovl) | [`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v1.1) |
+| **Size** | `13,215,250` B (`12.60 MiB`) | `13,148,064` B (`12.54 MiB`) |
+| **SHA-256** | `58C108A5793776DE0077737BBAC2602A8BCF684059257FD04A4AE8DFE16FBAF1` | `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D` |
+| **Source Branch** | `kenzo-os-v2.1` *(previous `v2.0`: `kenzo-os-sukisu-ovl`)* | `kenzo-os` |
 | **Built-in Root** | **SukiSU-Ultra `builtin` (`v3.0.0`, `30201-6`)** | None *(Magisk-compatible / non-root)* |
 | **Native `overlayfs`** | **Linux `v4.0` backport + `CONFIG_TMPFS_XATTR=y`** | Not included |
+| **Extras in `v2.1`** | **4-line native Android `8.1` `rules.c` fix + `CONFIG_NET_SCH_FQ_CODEL=y`** | — |
 | **SELinux** | **Enforcing** | **Enforcing** |
-| **Recommended For** | Magisk-free root + OverlayFS modules (`KenzoOS v2.0`) | **Magisk 30.7** or root-free ArrowOS 8.1 users |
+| **Recommended For** | Latest Magisk-free root + OverlayFS + `FQ_CODEL` (`KenzoOS v2.0` upgrade) | **Magisk 30.7** or root-free ArrowOS 8.1 users |
 | **Extra Files** | Install `SukiSU_Nova_v3.0.0_kenzo.apk` (+ `Kenzo-OverlayFS-Metamodule-v1.0.zip` for `/system` modules) | None needed |
 
 > **Important:** Do **not** run **SukiSU** and **Magisk** at the same time. If switching from Magisk to **Kernel v2.0**, uninstall Magisk first (or flash `KenzoOS-v2.0-FINAL.zip` after deleting `/system/addon.d/99-magisk.sh`). If you want to keep Magisk, stay on **Kernel v1.1**.

@@ -23,7 +23,7 @@
 | What you want | File to download | Size | Notes |
 |---|---|---|---|
 | **Full All-in-One ROM (Recommended)** | **[`KenzoOS-v2.0-FINAL.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.0)** | `495.1 MiB` | Slim ROM + Phase A/B/C + **Kernel v2.0 (SukiSU-Nova + Linux 4.0 OverlayFS)** built in |
-| **Kernel WITH SukiSU + OverlayFS** | **[`Kenzo-OS-Kernel-v2.0-SukiSU-OVL-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v2.0-sukisu-ovl)** | `12.6 MiB` | Built-in `SukiSU-Nova v3.0.0` (`30201-6`) + backported Linux `v4.0` `overlayfs` |
+| **Kernel WITH SukiSU + OverlayFS (`v2.1`, Latest)** | **[`Kenzo-OS-Kernel-v2.1-SukiSU-OVL-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v2.1-sukisu-ovl)** | `12.6 MiB` | `SukiSU-Nova v3.0.0` + Linux `v4.0` `overlayfs` + **`FQ_CODEL`** + native `8.1` `rules.c` fix ([source repo](https://github.com/FOXLIGO/android_kernel_xiaomi_msm8956)) |
 | **Kernel WITHOUT SukiSU (Magisk-safe)** | **[`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v1.1)** | `12.5 MiB` | Clean `-O2` / `Westwood+` / `WireGuard` kernel for **Magisk** or non-root users |
 | **Root Manager App (for SukiSU)** | **[`SukiSU_Nova_v3.0.0_kenzo.apk`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.0)** | `11.9 MiB` | Android `8.1`-patched manager — **install normally** (do *not* put in `/system/app`) |
 | **Systemless Module Mounter (for SukiSU)** | **[`Kenzo-OverlayFS-Metamodule-v1.0.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.0)** | `1.9 KiB` | Flash in SukiSU Nova → `Modules` to mount `/system` modules (e.g., AdBlock `hosts`) |
