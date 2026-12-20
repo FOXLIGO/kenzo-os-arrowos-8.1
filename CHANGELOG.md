@@ -10,7 +10,7 @@ All notable releases, incremental tuning patches, bug fixes, custom kernel build
 - **Kernel Archive (SukiSU + OverlayFS):** `Kenzo-OS-Kernel-v2.0-SukiSU-OVL-kenzo-AK3.zip` (`13,212,303` B / `12.60 MiB`) · SHA-256 `B87C58003248B84C9DFAF101E79B6400826BDBD5640C5FDB3F3C417FBE7F45E1`
 - **Kernel Archive (Without SukiSU / Magisk-safe):** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`13,148,064` B / `12.54 MiB`) · SHA-256 `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D`
 - **Companion APK (install in `/data/app`):** `SukiSU_Nova_v3.0.0_kenzo.apk` (`12,524,543` B) · SHA-256 `E76AE8006034103162BF854151D5C891AAA8B39ACDF127FEBADB5AC05DC09107`
-- **SukiSU Metamodule:** `Kenzo-OverlayFS-Metamodule-v1.0.zip` (`1,632` B) · SHA-256 `FEB200FD302914E9B7A1E6EC5B847CB8CDF01F1110AEAF5E58A3AB7D4B081F96`
+- **SukiSU Metamodule:** `Kenzo-OverlayFS-Metamodule-v1.0.zip` (`1,928` B, includes 4 minimal `sepolicy.rule` lines allowing `init -> ksu` transition for Android `8.1` boot scripts) · SHA-256 `AC1B54D5E4DB2088CAD1A249D38075D50020D7B3BA60A086E252D4FF1EF539BD`
 - **Optional Boot Logo:** `splash_kenzo_os.img` (`11,534,336` B) · SHA-256 `D3E19BACBE5D56F87178A02AC45582135ABBCD75BEE60D6BA80C8044F8596DD5`
 
 ### Highlights

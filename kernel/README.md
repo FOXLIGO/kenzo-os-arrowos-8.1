@@ -41,7 +41,7 @@ Reference patches live in [`kernel/sukisu-overlayfs/`](sukisu-overlayfs/):
 - **Verified Live (`efb4e900`, `Enforcing`):** All 4 torture tests passed (RO multi-`lowerdir`, RW copy-up/whiteout/opaque `rm -rf`, `/system/etc` `hosts` `2,623,734` B AdBlock overlay, `tmpfs` `upperdir`+`workdir`), `0` crashes, `0` overlay AVC denials.
 
 ### Note on `Kenzo-OverlayFS-Metamodule-v1.0.zip`
-Even with native `overlayfs` in the kernel, **SukiSU-Ultra v3.0 (`uapi 6`)** requires a metamodule (`metamodule=1`) to mount module `system/` layers — just like on modern Android 14/15 phones. Flash `Kenzo-OverlayFS-Metamodule-v1.0.zip` (`1.6 KiB`) in SukiSU Nova → `Modules` if you use `/system` modules (such as AdBlock `hosts`).
+Even with native `overlayfs` in the kernel, **SukiSU-Ultra v3.0 (`uapi 6`)** requires a metamodule (`metamodule=1`) to mount module `system/` layers — just like on modern Android 14/15 phones. Flash `Kenzo-OverlayFS-Metamodule-v1.0.zip` (`1.9 KiB`) in SukiSU Nova → `Modules` if you use `/system` modules (such as AdBlock `hosts`).
 
 ---
 
