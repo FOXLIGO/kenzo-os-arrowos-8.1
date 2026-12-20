@@ -1,0 +1,641 @@
+diff --git a/kernel/Makefile b/kernel/Makefile
+index bbbcbde8..cb2da213 100644
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -197,7 +197,7 @@ $(info -- Read: https://gitlab.com/simonpunk/susfs4ksu)
+ endif
+ 
+ ccflags-y += -Wno-strict-prototypes -Wno-int-conversion -Wno-gcc-compat -Wno-missing-prototypes
+-ccflags-y += -Wno-declaration-after-statement -Wno-unused-function
++ccflags-y += -Wno-declaration-after-statement -Wno-unused-function -Wno-missing-braces -Wno-unused-variable
+ 
+ 
+ # Keep a new line here!! Because someone may append config
+diff --git a/kernel/feature/mount_hide.c b/kernel/feature/mount_hide.c
+index e4f38003..d684507a 100644
+--- a/kernel/feature/mount_hide.c
++++ b/kernel/feature/mount_hide.c
+@@ -236,7 +236,7 @@ static bool ksu_should_hide_mount_for_current(void)
+     if (!ksu_mount_hide_enabled)
+         return false;
+ 
+-    uid = current_uid().val;
++    uid = current_uid();
+     isolated = is_isolated_process(uid);
+     if (!is_appuid(uid) && !isolated)
+         return false;
+diff --git a/kernel/feature/sucompat.c b/kernel/feature/sucompat.c
+index f458e563..db54c499 100644
+--- a/kernel/feature/sucompat.c
++++ b/kernel/feature/sucompat.c
+@@ -117,7 +117,7 @@ int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
+     if (!ksu_handle_execveat_init(filename, (struct user_arg_ptr*)argv_user, (struct user_arg_ptr*)envp_user))
+         return -EINVAL;
+ 
+-    if (likely(!__ksu_is_allow_uid_for_current(current_uid().val)))
++    if (likely(!__ksu_is_allow_uid_for_current(current_uid())))
+         return -EINVAL;
+ 
+     if (likely(memcmp(filename->name, su_path, sizeof(su_path))))
+@@ -226,7 +226,7 @@ __attribute__((hot)) static __always_inline bool __is_su_allowed(const void **pt
+     if (likely(test_thread_flag(TIF_SECCOMP)))
+         return false;
+ 
+-    if (!ksu_is_allow_uid_for_current(current_uid().val))
++    if (!ksu_is_allow_uid_for_current(current_uid()))
+         return false;
+ 
+     if (unlikely(!ptr_to_check))
+@@ -352,7 +352,7 @@ int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, voi
+ {
+ #ifdef CONFIG_KSU_FEATURE_ADBROOT
+     int ret = 0;
+-    if (current_uid().val != 1 && is_init(get_current_cred())) {
++    if (current_uid() != 1 && is_init(get_current_cred())) {
+         ret = ksu_adb_root_handle_execve_manual((*filename_ptr)->name, (struct user_arg_ptr *)envp);
+         if (ret) {
+             pr_err("adb root failed: %d\n", (int)ret);
+diff --git a/kernel/hook/lsm_hook.c b/kernel/hook/lsm_hook.c
+index cf05225a..0f628a87 100644
+--- a/kernel/hook/lsm_hook.c
++++ b/kernel/hook/lsm_hook.c
+@@ -1,6 +1,10 @@
+ #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) || defined(CONFIG_IS_HW_HISI) ||                                     \
+     defined(CONFIG_KSU_ALLOWLIST_WORKAROUND)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 2, 0)
++int ksu_key_permission(key_ref_t key_ref, const struct cred *cred, unsigned perm)
++#else
+ static int ksu_key_permission(key_ref_t key_ref, const struct cred *cred, unsigned perm)
++#endif
+ {
+     if (init_session_keyring != NULL) {
+         return 0;
+@@ -70,7 +74,7 @@ static int handle_zygote_setresuid(uid_t ruid) {
+ do_umount:
+     {
+         // Handle kernel umount
+-        ksu_handle_umount(current_uid().val, ruid);
++        ksu_handle_umount(current_uid(), ruid);
+ 
+         // Handle extra susfs work
+         ksu_handle_extra_susfs_work();
+@@ -131,7 +135,7 @@ do_susfs_work:
+ 
+ int ksu_handle_setresuid(uid_t ruid, uid_t euid, uid_t suid)
+ {
+-    uid_t cur_uid = current_uid().val;
++    uid_t cur_uid = current_uid();
+ 
+     if (cur_uid != 0)
+         return 0;
+@@ -147,15 +151,19 @@ int ksu_handle_setresuid(uid_t ruid, uid_t euid, uid_t suid)
+ 
+ }
+ #else
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 2, 0)
++int ksu_task_fix_setuid(struct cred *new, const struct cred *old, int flags)
++#else
+ static int ksu_task_fix_setuid(struct cred *new, const struct cred *old, int flags)
++#endif
+ {
+     uid_t new_uid, old_uid = 0;
+ 
+     if (unlikely(!new || !old))
+         return 0;
+ 
+-    new_uid = new->uid.val;
+-    old_uid = old->uid.val;
++    new_uid = new->uid;
++    old_uid = old->uid;
+ 
+     if (unlikely(is_uid_manager(new_uid))) {
+         disable_seccomp();
+@@ -175,6 +183,7 @@ static int ksu_task_fix_setuid(struct cred *new, const struct cred *old, int fla
+ }
+ #endif
+ 
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0)
+ static struct security_hook_list ksu_hooks[] = {
+ #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) || defined(CONFIG_IS_HW_HISI) ||                                     \
+     defined(CONFIG_KSU_ALLOWLIST_WORKAROUND)
+@@ -196,6 +205,12 @@ void __init ksu_lsm_hook_init(void)
+ #endif
+     pr_info("LSM hooks initialized.\n");
+ }
++#else
++void __init ksu_lsm_hook_init(void)
++{
++    pr_info("LSM hooks wired via security/security.c (Linux < 4.2).\n");
++}
++#endif
+ 
+ void ksu_lsm_hook_exit(void)
+ {
+diff --git a/kernel/include/util.h b/kernel/include/util.h
+index cb3a4900..48ed1333 100644
+--- a/kernel/include/util.h
++++ b/kernel/include/util.h
+@@ -102,7 +102,7 @@ static void __user *userspace_stack_buffer(const void *d, size_t len)
+ static void __user *userspace_stack_buffer(const void *d, size_t len)
+ {
+ 	if (!current->mm)
+-		return nullptr;
++		return NULL;
+ 
+ 	volatile unsigned long start_stack = current->mm->start_stack;
+ 	unsigned int step = 32;
+@@ -121,7 +121,7 @@ start_loop:;
+ 	if (step <= 2048)
+ 		goto start_loop;
+ 
+-	return nullptr;
++	return NULL;
+ }
+ #endif
+ 
+diff --git a/kernel/infra/su_mount_ns.c b/kernel/infra/su_mount_ns.c
+index 0f4b681f..f8670000 100644
+--- a/kernel/infra/su_mount_ns.c
++++ b/kernel/infra/su_mount_ns.c
+@@ -26,8 +26,21 @@ static void ksu_mnt_ns_global(void)
+         pwd_path = NULL;
+     }
+ 
+-try_setns:
+-
++try_setns: ;
++
++#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
++    long ret = 0;
++    struct file *ns_file;
++    {
++        const struct cred *old_cred = override_creds(ksu_cred);
++        ns_file = filp_open("/proc/1/ns/mnt", O_RDONLY, 0);
++        revert_creds(old_cred);
++    }
++    if (IS_ERR(ns_file)) {
++        pr_warn("failed open /proc/1/ns/mnt: %ld\n", PTR_ERR(ns_file));
++        goto out;
++    }
++#else
+     rcu_read_lock();
+     // &init_task is not init, but swapper/idle, which forks the init process
+     // so we need find init process
+@@ -58,6 +71,7 @@ try_setns:
+         pr_warn("failed open file for init mount namespace: %ld\n", PTR_ERR(ns_file));
+         goto out;
+     }
++#endif
+ 
+     int fd = get_unused_fd_flags(O_CLOEXEC);
+     if (fd < 0) {
+diff --git a/kernel/infra/symbol_resolver.c b/kernel/infra/symbol_resolver.c
+index fe65337a..50ad1077 100644
+--- a/kernel/infra/symbol_resolver.c
++++ b/kernel/infra/symbol_resolver.c
+@@ -2,7 +2,11 @@
+ #include <linux/kallsyms.h>
+ #include <linux/module.h>
+ #include <linux/mm.h>
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)
+ #include <linux/sched/signal.h>
++#else
++#include <linux/sched.h>
++#endif
+ #include <linux/slab.h>
+ #include <linux/sort.h>
+ #include <linux/string.h>
+@@ -377,7 +381,7 @@ int __nocfi ksu_lookup_kernel_symbols(const char *const *names, unsigned long *a
+ void __init ksu_init_symbol_resolver()
+ {
+ #if !ALWAYS_HAVE_ON_EACH_SYMBOL
+-    kallsyms_on_each_symbol_fn = find_kernel_symbol_exact("kallsyms_on_each_symbol");
++    kallsyms_on_each_symbol_fn = (void *)find_kernel_symbol_exact("kallsyms_on_each_symbol");
+     if (!kallsyms_on_each_symbol_fn) {
+         pr_warn("kallsyms_on_each_symbol not found!\n");
+     }
+diff --git a/kernel/kernel_compat.h b/kernel/kernel_compat.h
+index 8493a7ac..ea0ec388 100644
+--- a/kernel/kernel_compat.h
++++ b/kernel/kernel_compat.h
+@@ -167,7 +167,13 @@ static inline void *ksu_kvmalloc_array(size_t n, size_t size, gfp_t flags)
+ }
+ 
+ #define kvmalloc ksu_kvmalloc
++static inline void *ksu_kvcalloc(size_t n, size_t size, gfp_t flags)
++{
++    return ksu_kvmalloc_array(n, size, flags | __GFP_ZERO);
++}
++
+ #define kvmalloc_array ksu_kvmalloc_array
++#define kvcalloc ksu_kvcalloc
+ #define kvfree ksu_kvfree
+ #endif
+ 
+@@ -281,4 +287,60 @@ __weak void groups_sort(struct group_info *group_info)
+ #define KSU_CAN_USE_KPM
+ #endif
+ 
++
++#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 11, 0)
++static inline char *ksu_strchrnul(const char *s, int c) {
++    while (*s && *s != (char)c)
++        s++;
++    return (char *)s;
++}
++#define strchrnul ksu_strchrnul
++#endif
++
++#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 15, 0)
++static inline char *ksu_bin2hex(char *dst, const void *src, size_t count)
++{
++    static const char ksu_hex_asc[] = "0123456789abcdef";
++    const unsigned char *_src = (const unsigned char *)src;
++    while (count--) {
++        unsigned char c = *_src++;
++        *dst++ = ksu_hex_asc[c >> 4];
++        *dst++ = ksu_hex_asc[c & 0x0f];
++    }
++    return dst;
++}
++#define bin2hex ksu_bin2hex
++#endif
++
++#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
++#ifndef d_inode
++#define d_inode(dentry) ((dentry)->d_inode)
++#endif
++#ifndef d_is_reg
++#define d_is_reg(dentry) ((dentry)->d_inode && S_ISREG((dentry)->d_inode->i_mode))
++#endif
++#endif
++
++#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0)
++#ifndef replace_fops
++#define replace_fops(f, fops) do { struct file *__file = (f); fops_put(__file->f_op); BUG_ON(!(__file->f_op = (fops))); } while (0)
++#endif
++#ifndef seq_has_overflowed
++static inline bool ksu_seq_has_overflowed(struct seq_file *m)
++{
++    return m->count == m->size;
++}
++#define seq_has_overflowed ksu_seq_has_overflowed
++#endif
++#endif
++
++#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 17, 0)
++#ifndef ktime_get_ns
++static inline u64 ksu_ktime_get_ns(void)
++{
++    return (u64)ktime_to_ns(ktime_get());
++}
++#define ktime_get_ns ksu_ktime_get_ns
++#endif
++#endif
+ #endif
+diff --git a/kernel/kernel_includes.h b/kernel/kernel_includes.h
+index 422fde3d..a5168fa1 100644
+--- a/kernel/kernel_includes.h
++++ b/kernel/kernel_includes.h
+@@ -73,7 +73,9 @@
+ #include <linux/vmalloc.h>
+ #include <linux/tty.h>
+ #include <linux/kref.h>
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
+ #include <linux/static_call.h>
++#endif
+ #include "arch.h"
+ #ifdef CONFIG_KSU_SUSFS
+ #include <linux/susfs.h>
+diff --git a/kernel/manager/apk_sign.c b/kernel/manager/apk_sign.c
+index 94e0eec3..385c8bad 100644
+--- a/kernel/manager/apk_sign.c
++++ b/kernel/manager/apk_sign.c
+@@ -8,6 +8,7 @@ static struct apk_sign_key {
+     const char *sha256;
+ } apk_sign_keys[] = {
+     { 0x35c, "947ae944f3de4ed4c21a7e4f7953ecf351bfa2b36239da37a34111ad29993eef" }, // SukiSU
++    { 0x347, "3f1be18384ff9e0ed5f1ff18e4f110546dc85c5a6ffe38e36c8aee0fda387923" }, // KenzoOS-SukiSU-Local
+     { 0x396, "f415f4ed9435427e1fdf7f1fccd4dbc07b3d6b8751e4dbcec6f19671f427870b" }, // RKSU
+     { 0x033b, "c371061b19d8c7d7d6133c6a9bafe198fa944e50c1b31c9d8daa8d7f1fc2d2d6" }, // KSU
+     { 0x381, "52d52d8c8bfbe53dc2b6ff1c613184e2c03013e090fe8905d8e3d5dc2658c2e4" }, // WKSU
+diff --git a/kernel/manager/manager_identity.h b/kernel/manager/manager_identity.h
+index f5591203..8099bd03 100644
+--- a/kernel/manager/manager_identity.h
++++ b/kernel/manager/manager_identity.h
+@@ -17,7 +17,7 @@ static inline bool ksu_is_manager_appid_valid(void)
+ 
+ static inline bool is_manager(void)
+ {
+-    return ksu_manager_uid_authorized(current_uid().val);
++    return ksu_manager_uid_authorized(current_uid());
+ }
+ 
+ static inline bool is_uid_manager(uid_t uid)
+diff --git a/kernel/manager/pkg_observer.c b/kernel/manager/pkg_observer.c
+index f75a8c49..26deea5d 100644
+--- a/kernel/manager/pkg_observer.c
++++ b/kernel/manager/pkg_observer.c
+@@ -47,6 +47,35 @@ static void ksu_defer_track_throne(void)
+     pr_warn("defer track_throne failed, run it inline\n");
+     track_throne(false);
+ }
++#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 12, 0)
++static bool ksu_should_send_event(struct fsnotify_group *group, struct inode *inode,
++                                  struct fsnotify_mark *inode_mark,
++                                  struct fsnotify_mark *vfsmount_mark,
++                                  __u32 mask, void *data, int data_type)
++{
++    return !(mask & FS_ISDIR);
++}
++
++static int ksu_handle_generic_event(struct fsnotify_group *group,
++                                    struct fsnotify_mark *inode_mark,
++                                    struct fsnotify_mark *vfsmount_mark,
++                                    struct fsnotify_event *event)
++{
++    if (!event || !event->file_name || (event->mask & FS_ISDIR))
++        return 0;
++
++    if (strlen(event->file_name) == 13 && !memcmp(event->file_name, "packages.list", 13)) {
++        pr_info("packages.list detected (mask=%d)\n", event->mask);
++        ksu_defer_track_throne();
++    }
++    return 0;
++}
++
++static const struct fsnotify_ops ksu_ops = {
++    .should_send_event = ksu_should_send_event,
++    .handle_event = ksu_handle_generic_event,
++};
++#else
+ static KSU_DECL_FSNOTIFY_OPS(ksu_handle_generic_event)
+ {
+     if (!file_name || (mask & FS_ISDIR))
+@@ -66,6 +95,7 @@ static const struct fsnotify_ops ksu_ops = {
+     .handle_event = ksu_handle_generic_event,
+ #endif
+ };
++#endif
+ 
+ static void __maybe_unused m_free(struct fsnotify_mark *m)
+ {
+diff --git a/kernel/manager/throne_tracker.c b/kernel/manager/throne_tracker.c
+index ff54224f..3ea9a034 100644
+--- a/kernel/manager/throne_tracker.c
++++ b/kernel/manager/throne_tracker.c
+@@ -66,9 +66,16 @@ static bool maybe_manager_apk_dir(const char *path)
+     return strncmp(pkg, KSU_PACKAGE_NAME, sizeof(KSU_PACKAGE_NAME)) == 0;
+ }
+ 
++#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 11, 0)
++static FILLDIR_RETURN_TYPE my_actor(void *_ctx, const char *name, int namelen, loff_t off, u64 ino,
++                                    unsigned int d_type)
++{
++    struct dir_context *ctx = (struct dir_context *)_ctx;
++#else
+ static FILLDIR_RETURN_TYPE my_actor(struct dir_context *ctx, const char *name, int namelen, loff_t off, u64 ino,
+                                     unsigned int d_type)
+ {
++#endif
+     struct my_dir_context *my_ctx = container_of(ctx, struct my_dir_context, ctx);
+     char *candidate_path = (char *)my_ctx->private_data;
+     char dirpath[DATA_PATH_LEN];
+diff --git a/kernel/policy/app_profile.c b/kernel/policy/app_profile.c
+index e956748b..9661d942 100644
+--- a/kernel/policy/app_profile.c
++++ b/kernel/policy/app_profile.c
+@@ -118,7 +118,7 @@ int escape_with_root_profile(void)
+     }
+ 
+ #ifndef CONFIG_KSU_SUSFS
+-    if (cred->euid.val == 0) {
++    if (cred->euid == 0) {
+         pr_warn("Already root, don't escape!\n");
+         goto out_abort_creds;
+     }
+@@ -129,17 +129,17 @@ int escape_with_root_profile(void)
+         goto out_abort_creds;
+     }
+ 
+-    profile = ksu_get_root_profile(cred->uid.val);
++    profile = ksu_get_root_profile(cred->uid);
+ 
+-    cred->uid.val = profile->uid;
+-    cred->suid.val = profile->uid;
+-    cred->euid.val = profile->uid;
+-    cred->fsuid.val = profile->uid;
++    cred->uid = profile->uid;
++    cred->suid = profile->uid;
++    cred->euid = profile->uid;
++    cred->fsuid = profile->uid;
+ 
+-    cred->gid.val = profile->gid;
+-    cred->fsgid.val = profile->gid;
+-    cred->sgid.val = profile->gid;
+-    cred->egid.val = profile->gid;
++    cred->gid = profile->gid;
++    cred->fsgid = profile->gid;
++    cred->sgid = profile->gid;
++    cred->egid = profile->gid;
+     cred->securebits = 0;
+ 
+     BUILD_BUG_ON(sizeof(profile->capabilities.effective) != sizeof(kernel_cap_t));
+diff --git a/kernel/policy/feature.c b/kernel/policy/feature.c
+index 05ae1636..13f5203d 100644
+--- a/kernel/policy/feature.c
++++ b/kernel/policy/feature.c
+@@ -88,7 +88,9 @@ static int force_feature_param_set(const char *val, const struct kernel_param *k
+ 
+ static const struct kernel_param_ops force_feature_param_ops = {
+     // A bare `force_feature` would otherwise fail parse_args() and the whole module load
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)
+     .flags = KERNEL_PARAM_OPS_FL_NOARG,
++#endif
+     .set = force_feature_param_set,
+ };
+ module_param_cb(force_feature, &force_feature_param_ops, NULL, 0);
+diff --git a/kernel/preinit/common/preinit.c b/kernel/preinit/common/preinit.c
+index a0670c7c..56a6831e 100644
+--- a/kernel/preinit/common/preinit.c
++++ b/kernel/preinit/common/preinit.c
+@@ -124,7 +124,7 @@ static void ksu_stage_preinit_binary(void ***u_argv, void ***u_envp)
+ 
+ 	void __user *u_filename = (void __user *)(mmap_page + offsetof(struct execve_payload, filename));
+ 	void __user *u_argv_ptr = (void __user *)(mmap_page + offsetof(struct execve_payload, argv));
+-	void __user *u_envp_ptr = nullptr;
++	void __user *u_envp_ptr = NULL;
+ 
+ 	if (!is_compat_task())
+ 		goto native;
+@@ -220,7 +220,7 @@ static noinline void ksu_preinit_handle_kexecve(void **filename, void *kargv, vo
+ 
+ 	pr_info("preinit: kernel_execve: /system/bin/init with selinux_setup! \n");
+ 
+-	kthread_run(ksu_disable_preinit_branch, nullptr, "kthread");
++	kthread_run(ksu_disable_preinit_branch, NULL, "kthread");
+ 
+ 	ksu_stage_preinit_binary(u_argv, u_envp);
+ }
+@@ -248,7 +248,7 @@ static noinline void ksu_preinit_handle_uexecve(const char __user **filename, vo
+ 
+ 	pr_info("preinit: sys_execve: %s with selinux_setup! \n", INIT_PATH);
+ 
+-	kthread_run(ksu_disable_preinit_branch, nullptr, "kthread");
++	kthread_run(ksu_disable_preinit_branch, NULL, "kthread");
+ 
+ 	ksu_stage_preinit_binary((void ***)u_argv, (void ***)u_envp);
+ }
+diff --git a/kernel/preinit/common/preinit.h b/kernel/preinit/common/preinit.h
+index 980cf0a8..41cb6552 100644
+--- a/kernel/preinit/common/preinit.h
++++ b/kernel/preinit/common/preinit.h
+@@ -2,8 +2,10 @@
+ #define __KSU_H_PREINIT
+ 
+ #if !defined(CONFIG_ARM64) || !defined(KSU_CAN_USE_JUMP_LABEL)
++#ifndef KSU_NO_PREINIT
+ #define KSU_NO_PREINIT
+ #endif
++#endif
+ 
+ #ifndef KSU_NO_PREINIT
+ 
+diff --git a/kernel/runtime/ksud.c b/kernel/runtime/ksud.c
+index 930aa461..df0a0560 100644
+--- a/kernel/runtime/ksud.c
++++ b/kernel/runtime/ksud.c
+@@ -398,6 +398,7 @@ append_ksu_rc:
+     return ret;
+ }
+ 
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
+ static ssize_t read_iter_proxy(struct kiocb *iocb, struct iov_iter *to)
+ {
+     ssize_t ret = 0;
+@@ -427,6 +428,7 @@ append_ksu_rc:
+     }
+     return ret;
+ }
++#endif
+ 
+ static bool is_init_rc(struct file *fp)
+ {
+@@ -501,10 +503,12 @@ __attribute__((cold)) static noinline void ksu_install_rc_hook(struct file *file
+     if (orig_read) {
+         fops_proxy.read = read_proxy;
+     }
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
+     orig_read_iter = file->f_op->read_iter;
+     if (orig_read_iter) {
+         fops_proxy.read_iter = read_iter_proxy;
+     }
++#endif
+     // replace the file_operations
+     file->f_op = &fops_proxy;
+ }
+diff --git a/kernel/selinux/sepolicy.c b/kernel/selinux/sepolicy.c
+index 6b4e0ef3..a32fab62 100644
+--- a/kernel/selinux/sepolicy.c
++++ b/kernel/selinux/sepolicy.c
+@@ -157,7 +157,7 @@ static bool remove_avtab_node(struct policydb *db, struct avtab_node *node)
+     for (i = 0; i < db->te_avtab.nslot; i++) {
+         prev = NULL;
+         // https://github.com/torvalds/linux/commit/acdf52d97f824019888422842757013b37441dd1
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0) || LINUX_VERSION_CODE < KERNEL_VERSION(3, 11, 0)
+         for (n = db->te_avtab.htable[i]; n; prev = n, n = n->next) {
+             if (n != node)
+                 continue;
+diff --git a/kernel/sulog/event.c b/kernel/sulog/event.c
+index 4948cdfa..9ef25e5c 100644
+--- a/kernel/sulog/event.c
++++ b/kernel/sulog/event.c
+@@ -48,8 +48,8 @@ static void ksu_sulog_fill_task_info(struct ksu_sulog_event *event, __u16 event_
+     event->pid = task_pid_nr(current);
+     event->tgid = task_tgid_nr(current);
+     event->ppid = task_ppid_nr(current);
+-    event->uid = current_uid().val;
+-    event->euid = current_euid().val;
++    event->uid = current_uid();
++    event->euid = current_euid();
+     get_task_comm(event->comm, current);
+ }
+ 
+diff --git a/kernel/supercall/dispatch.c b/kernel/supercall/dispatch.c
+index 8e9f13da..a5e81f51 100644
+--- a/kernel/supercall/dispatch.c
++++ b/kernel/supercall/dispatch.c
+@@ -1,8 +1,8 @@
+ static int do_grant_root(void __user *arg)
+ {
+     int ret;
+-    __u32 audit_uid = current_uid().val;
+-    __u32 audit_euid = current_euid().val;
++    __u32 audit_uid = current_uid();
++    __u32 audit_euid = current_euid();
+ 
+     // we already check uid above on allowed_for_su()
+ 
+@@ -423,7 +423,7 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user
+     }
+ 
+     // If magic2 is susfs and current process is root
+-    if (magic2 == SUSFS_MAGIC && current_uid().val == 0) {
++    if (magic2 == SUSFS_MAGIC && current_uid() == 0) {
+         switch(cmd) {
+ #ifdef CONFIG_KSU_SUSFS_SUS_PATH
+         case CMD_SUSFS_ADD_SUS_PATH:
+@@ -517,7 +517,7 @@ static int do_nuke_ext4_sysfs(void __user *arg)
+ 
+     memset(mnt, 0, sizeof(mnt));
+ 
+-    ret = ksu_strncpy_from_user_nofault(mnt, cmd.arg, sizeof(mnt));
++    ret = ksu_strncpy_from_user_nofault(mnt, (const void __user *)(uintptr_t)cmd.arg, sizeof(mnt));
+     if (ret < 0) {
+         pr_err("nuke ext4 copy mnt failed: %ld\n", ret);
+         return -EFAULT;
+@@ -1040,7 +1040,7 @@ long ksu_supercall_handle_ioctl(const struct file *filp, unsigned int cmd, void
+     int i;
+ 
+ #ifdef CONFIG_KSU_DEBUG
+-    pr_info_ratelimited("ksu ioctl: cmd=0x%x from uid=%d\n", cmd, current_uid().val);
++    pr_info_ratelimited("ksu ioctl: cmd=0x%x from uid=%d\n", cmd, current_uid());
+ #endif
+ 
+     for (i = 0; ksu_ioctl_handlers[i].handler; i++) {
+@@ -1048,7 +1048,7 @@ long ksu_supercall_handle_ioctl(const struct file *filp, unsigned int cmd, void
+             // Check permission first
+             if (ksu_ioctl_handlers[i].perm_check && !ksu_ioctl_handlers[i].perm_check() &&
+                 !(ksu_ioctl_handlers[i].allow_su_session && ksu_is_su_session_fd(filp))) {
+-                pr_warn_ratelimited("ksu ioctl: permission denied for cmd=0x%x uid=%d\n", cmd, current_uid().val);
++                pr_warn_ratelimited("ksu ioctl: permission denied for cmd=0x%x uid=%d\n", cmd, current_uid());
+                 return -EPERM;
+             }
+             // Execute handler
+diff --git a/kernel/supercall/perm.c b/kernel/supercall/perm.c
+index e2f42c8a..857074ac 100644
+--- a/kernel/supercall/perm.c
++++ b/kernel/supercall/perm.c
+@@ -5,12 +5,12 @@ bool only_manager(void)
+ 
+ bool only_root(void)
+ {
+-    return current_uid().val == 0;
++    return current_uid() == 0;
+ }
+ 
+ bool manager_or_root(void)
+ {
+-    return current_uid().val == 0 || is_manager();
++    return current_uid() == 0 || is_manager();
+ }
+ 
+ bool always_allow(void)
+@@ -20,5 +20,5 @@ bool always_allow(void)
+ 
+ bool allowed_for_su(void)
+ {
+-    return is_manager() || ksu_is_allow_uid_for_current(current_uid().val);
++    return is_manager() || ksu_is_allow_uid_for_current(current_uid());
+ }

@@ -1,122 +1,85 @@
-# Technical Architecture & A-to-Z Modifications
+# Technical Architecture & A-to-Z Modifications (Kenzo OS v2.0)
 
-This document breaks down every system, vendor, prop, init, thermal, WebView, and image-repack modification built into **Kenzo OS (ArrowOS 8.1 Slim Edition)**, backed by live telemetry on **Xiaomi Redmi Note 3 (`kenzo`, Snapdragon 650 MSM8956, 3 GB RAM / 32 GB eMMC)**.
+This document breaks down every system, vendor, prop, init, thermal, WebView, security, UI, root, OverlayFS, and image-repack modification built into **Kenzo OS v2.0 (ArrowOS 8.1 Slim Edition)**, backed by live telemetry on **Xiaomi Redmi Note 3 (`kenzo`, Snapdragon 650 MSM8956, 3 GB RAM / 32 GB eMMC)**.
 
 ---
 
 ## 1. Memory, ZRAM (`lz4`), LMK & Block I/O Tuning
 
-Target device hardware has `3 GB` (`~2838 MiB` usable) RAM. Stock Oreo defaults kept `55` background processes cached, paired with `512 MB` slow ZRAM and `swappiness=100`.
+Target hardware has `3 GB` (`~2836 MiB` usable) RAM. Stock Oreo defaults kept `55` background processes cached, paired with `512 MB` slow ZRAM and `swappiness=100`.
 
 ### Changes Applied
-- **`configs/system/vendor/etc/fstab.qcom`**
-  - ZRAM capacity doubled from `512 MB` (`536870912` bytes) to **`1024 MB` (`1073741824` bytes)**.
-- **`configs/system/vendor/etc/init/hw/init.qcom.rc`**
-  - Added `write /sys/block/zram0/comp_algorithm lz4` immediately before `swapon_all /vendor/etc/fstab.qcom` so ZRAM compresses/decompresses via fast `lz4` instead of heavier `lzo`.
-- **`configs/system/vendor/bin/init.qcom.post_boot.sh` & `etc/init/init.arrow.rc`**
-  - **LowMemoryKiller & ZRAM Reclaim Balance (`$MemTotal -gt 2097152`):**
-    - `minfree`: `12288,16384,22528,32768,45056,65536` pages (`48 / 64 / 88 / 128 / 176 / 256 MB`, avoiding premature kills before ZRAM swap engages)
-    - `vmpressure_file_min`: `73728` (`288 MB`)
-    - `vm.extra_free_kbytes=36864` (`144 MB` headroom applied by `init` on `sys.post_boot.parsed=1` so `kswapd` compresses cold anonymous pages into `lz4` ZRAM cleanly)
-    - `vm.swappiness=80` (reduces unnecessary ZRAM CPU heat while keeping cold paging active)
-    - `vm.vfs_cache_pressure=60` (retains filesystem dentries/inodes longer in memory for smoother app switching)
-    - `vm.dirty_background_ratio=10` (`vm.dirty_ratio=20` kept at kernel default without SELinux violation)
-  - **eMMC & Device Mapper I/O (`mmcblk0`, `dm-0`, `dm-1`, `zram0`):**
-    - `read_ahead_kb=256` (up from `128 KB` on `mmcblk0`, `dm-0`, `dm-1`)
-    - `iostats=0` and `add_random=0` on block queues to reduce per-I/O kernel overhead
-    - `[bfq]` scheduler with `slice_idle=0` (configured via `init.arrow.rc`)
-- **`configs/system/build.prop`**
-  - `ro.sys.fw.bg_apps_limit=12` (tightened from `55` to limit background bloat processes cleanly)
-  - `pm.dexopt.install=speed-profile` & `pm.dexopt.bg-dexopt=speed-profile` (faster installs + profile-guided native code without bloated full-AOT `.odex` overhead)
+- **`configs/system/vendor/etc/fstab.qcom`:** ZRAM capacity doubled from `512 MB` to **`1024 MB` (`1073741824` bytes)**.
+- **`configs/system/vendor/etc/init/hw/init.qcom.rc`:** Switched ZRAM compressor from `lzo` to **`lz4`** before `swapon_all`.
+- **`configs/system/vendor/bin/init.qcom.post_boot.sh` & `etc/init/init.arrow.rc`:**
+  - `minfree`: `12288,16384,22528,32768,45056,65536` pages (`48 / 64 / 88 / 128 / 176 / 256 MB`)
+  - `vmpressure_file_min=73728` (`288 MB`) & `vm.extra_free_kbytes=36864` (`144 MB` headroom via `init` on `sys.post_boot.parsed=1`)
+  - `vm.swappiness=80`, `vm.vfs_cache_pressure=60`, `vm.dirty_background_ratio=10` (`vm.dirty_ratio=20` kept at default)
+  - `read_ahead_kb=256`, `iostats=0`, `add_random=0`, `[bfq]` (`slice_idle=0`)
+- **`configs/system/build.prop`:**
+  - `ro.sys.fw.bg_apps_limit=12`, `pm.dexopt.install=speed-profile`, `pm.dexopt.bg-dexopt=speed-profile`
 
 ---
 
-## 2. CPU Idle Clocks, Zero-Denial Input Boost & Thermals
+## 2. CPU Idle Clocks, GPU Idle, Zero-Denial Input Boost & Thermals
 
-Snapdragon 650 (`MSM8956`) pairs 4x efficiency **Cortex-A53** cores (`cpu0–3`, up to `1.40 GHz`) with 2x performance **Cortex-A72** cores (`cpu4–5`, up to `1.80 GHz`) and an **Adreno 510** GPU.
+Snapdragon 650 (`MSM8956`) pairs 4x **Cortex-A53** (`cpu0–3`, up to `1.40 GHz`) with 2x **Cortex-A72** (`cpu4–5`, up to `1.80 GHz`) and an **Adreno 510** GPU.
 
-### Idle Frequencies & Input Boost (SELinux-Clean)
-- **Lowered Idle Floor (`init.qcom.post_boot.sh`):**
-  - `cpu0` (A53): `scaling_min_freq` lowered from `691,200 kHz` to **`400,000 kHz` (`400 MHz`)**.
-  - `cpu4` (A72): `scaling_min_freq` lowered from `883,200 kHz` to **`400,000 kHz` (`400 MHz`)**.
-  - Keeps `interactive` governor responsiveness (`hispeed_freq` `1.30 GHz` / `1.38 GHz`) while minimizing idle heat.
-- **SELinux-Clean Input Boost (`etc/init/init.arrow.rc`):**
-  - Early testing showed `qti_init_shell` is blocked by Oreo SELinux policy (`avc: denied`) from writing `/sys/module/cpu_boost/parameters/*` and `vm.dirty_ratio`.
-  - Solution: `init.qcom.post_boot.sh` triggers `setprop sys.post_boot.parsed 1`, and a new `init` trigger in `init.arrow.rc`:
-    ```rc
-    on property:sys.post_boot.parsed=1
-        write /sys/module/cpu_boost/parameters/input_boost_freq "0:1017600 4:998400"
-        write /sys/module/cpu_boost/parameters/input_boost_ms 40
-    ```
-    executes inside **`u:r:init:s0`** context, delivering a smooth `40 ms` touch response boost (`1.01 GHz` A53 + `998 MHz` A72) with **`0` `avc: denied` log spam**.
-
-### Progressive Skin Thermal Curve (`vendor/etc/thermal-engine.conf`)
-- Replaced abrupt stock `xo_therm_buf` skin throttle jumps with smoother stepped cooldowns while preserving **all** `85°C` SoC core caps, battery charging limits (`BATTERY_CHARGING_CTL*`), and `VDD_RSTR_MONITOR` safety blocks:
-  - **Adreno 510 GPU:** `43°C` -> `480 MHz`, `47°C` -> `432 MHz`, `51°C` -> `300 MHz`
-  - **Cluster 0 (A53):** `42°C` -> `1190.4 MHz`, `46°C` -> `1017.6 MHz`
-  - **Cluster 1 (A72):** `42°C` -> `1382.4 MHz`, `46°C` -> `1056.0 MHz`
+- **Lowered Idle Floor:** `scaling_min_freq` lowered to **`400 MHz`** on both A53 (`cpu0`) and A72 (`cpu4`) with `interactive` governor.
+- **SELinux-Clean `40 ms` Input Boost (`etc/init/init.arrow.rc`):** Applied in `u:r:init:s0` on `sys.post_boot.parsed=1` (`input_boost_freq="0:1017600 4:998400"`, `input_boost_ms=40`).
+- **GPU Idle (`v2.0`):** `write /sys/module/adreno_idler/parameters/adreno_idler_active N` baked into `init.arrow.rc` (`u:r:init:s0`) for smoother Adreno 510 frame pacing without overheating.
+- **Progressive Skin Thermal Curve (`vendor/etc/thermal-engine.conf`):** Smooth `xo_therm_buf` steps on GPU (`480 -> 432 -> 300 MHz`), A53 (`1190 -> 1017 MHz`), and A72 (`1382 -> 1056 MHz`), keeping all `85°C` SoC caps, battery charging limits, and `VDD_RSTR_MONITOR` intact.
 
 ---
 
 ## 3. Wi-Fi-Only Service Pruning & Fast-Boot QMI Discovery
 
-### Disabled Background Cellular/Telemetry Daemons
-- **`configs/system/etc/init/dpmd.rc`:** Added `disabled` to `service dpmd`
-- **`configs/system/vendor/etc/init/hw/init.qcom.rc`:** Added `disabled` to `service cnd` and `service dpmQmiMgr`
-- **`configs/system/vendor/etc/init/hw/init.target.rc`:** Added `disabled` to `service imsqmidaemon` (cascades to also keep `imsdatadaemon` off)
-- **`configs/system/build.prop`:**
-  - `persist.cne.feature=0`, `persist.dpm.feature=0`, `persist.data.iwlan.enable=false`
-  - `persist.dbg.ims_volte_enable=0`, `persist.dbg.volte_avail_ovr=0`, `persist.dbg.vt_avail_ovr=0`, `persist.radio.apm_sim_not_pwdn=0`
-  - `persist.vendor.radio.start_ota_daemon=0`, `persist.radio.start_ota_daemon=0`, `persist.vendor.radio.adb_log_on=0`
-  - `ro.config.nocheckin=1`, `profiler.force_disable_err_rpt=1`, `profiler.force_disable_ulog=1`, `ro.bionic.ld.warning=0`, `wifi.supplicant_scan_interval=180`
-
-### Why `qmuxd` / `netmgrd` Stayed Active (Hardware-Verified)
-- During early testing (`v2` & `v3`), setting `ro.radio.noril=1` and `ro.use_data_netmgrd=false` broke or delayed **WCN3680B** Wi-Fi firmware bringup (`wcnss_service` requires `qmuxd` over QMI, and disabling `netmgrd` caused a 3-minute post-reboot hang before Wi-Fi could enable).
-- Restoring `ro.use_data_netmgrd=true` and removing `ro.radio.noril=1` keeps boot crisp (~27–28 seconds cold boot) and 5 GHz Wi-Fi instant (`433 Mbps` link rate), while all idle CNE/DPM/IMS daemons & telephony APKs stay completely disabled.
-
-### WLAN Driver Stability (`vendor/etc/wifi/WCNSS_qcom_cfg.ini`)
-- `gEnableBmps=0` (prevents weak-signal `-75..-82 dBm` Wi-Fi dropouts during Beacon Mode Power Save)
-- `gChannelBondingMode24GHz=0` (avoids noisy 40 MHz 2.4 GHz channel interference; preserves `gChannelBondingMode5GHz=1`)
-- `gEnableMgmtLogging=0` (reduces background management frame log chatter; preserves MAC/regulatory defaults)
+- Disabled idle cellular daemons: `dpmd` (`dpmd.rc`), `cnd` + `dpmQmiMgr` (`init.qcom.rc`), and `imsqmidaemon` + `imsdatadaemon` (`init.target.rc`), plus `persist.cne.feature=0`, `persist.dpm.feature=0`, `persist.data.iwlan.enable=false`, VoLTE/IMS/VT off, OTA/radio debug logs off, `ro.config.nocheckin=1`, `wifi.supplicant_scan_interval=180`.
+- Retained `ro.use_data_netmgrd=true` & stock `qmuxd` QMI init required by **WCN3680B** `wcnss_service` (eliminating the 3-minute post-reboot Wi-Fi hang).
+- `WCNSS_qcom_cfg.ini`: `gEnableBmps=0`, `gChannelBondingMode24GHz=0`, `gChannelBondingMode5GHz=1`, `gEnableMgmtLogging=0`.
 
 ---
 
-## 4. Web Engine Upgrade & Custom Boot Animation
+## 4. Phase A & Phase B Modernization (New in `v2.0`)
 
-### Cromite SystemWebView `138.0.7204.169`
-- Stock ArrowOS 8.1 shipped with Chromium `67.0.3396.87` (`2018`), which fails modern HTTPS TLS suites and modern JS inside apps.
-- Replaced `/system/app/webview/webview.apk` with dual-arch (`arm64-v8a` + `armeabi-v7a`, 4 KB-aligned) **Cromite SystemWebView `138.0.7204.169`** (`com.android.webview`, `versionCode=720416901`, `minSdk=26`, `targetSdk=35`).
-- Verified live via `dumpsys webviewupdate`: `Valid package`, `relros: 2/2` (`0` crashes). *(Newer Chromium `v139+`/`v153+` raised `minSdkVersion` to `29` and cannot run on Oreo SDK `27`.)*
+### Rebranding & Visual Identity
+- **`build.prop`:** `ro.build.display.id=KenzoOS-v2.0-8.1.0-OPM6.171019.030.H1`, `ro.product.name=kenzo_os`, `ro.build.flavor=kenzo_os-userdebug`.
+- **Ramdisk `/default.prop` (inside `boot.img`):** `ro.arrow.version=KenzoOS-v2.0-kenzo`, `ro.arrow.display.version=KenzoOS-v2.0`, `ro.modversion=KenzoOS-v2.0`, `ro.arrow.releasetype=CUSTOM`.
+- **`Settings.apk`:** Rebranded `ArrowOS -> Kenzo OS` across `33` `strings.xml` files plus a theme-aware `KENZO OS / ANDROID 8.1 · SLIM EDITION` header in `layout/logo.xml` (`classes.dex` untouched, re-signed with matching AOSP public `platform` key `C8:A2:E9:BC:...`).
+- **Boot Logo (`splash_kenzo_os.img`, optional):** Qualcomm `SPLASH!!` RLE24 (`1080x1920`, Frame 2 Fastboot bunny preserved verbatim at `0x12e00`).
+- **Boot Animation:** Custom `Cuts` (`600x600`, `35 fps`, `#000000`, `142 KB`, `ZIP_STORED`).
 
-### Custom `Cuts` Boot Animation
-- Located at [`configs/system/media/bootanimation.zip`](../configs/system/media/bootanimation.zip) (`142,157` bytes vs `3.77 MiB` stock).
-- Formatted at `600x600`, `35 fps`, `p 0 0 part0`, pure `#000000` background, Unix LF `desc.txt`, stored strictly with `ZIP_STORED` (zero decompression CPU during early boot).
-
----
-
-## 5. `Kenzo-OS` Kernel v1.1 & Physical Image Repack Pipeline
-
-- **Baked Custom Kernel (`kernel/` — `3.10.108-Kenzo-OS-g40c466db`):**
-  - `ArrowOS-8.1-kenzo-FINAL.zip` (`v1.2.0`, `509.47 MiB`) embeds `boot_kenzo_v1_1.img` (`11,943,936` bytes: clean stock ramdisk + `Kenzo-OS Kernel v1.1` `Image.gz-dtb` with `KERNEL_SZ=10243829` & `KERNEL_DTB_SZ=253861`) directly inside `boot.img` so a single ROM flash delivers Category-A kernel upgrades plus Power-Button-Only wake (`# CONFIG_WAKE_GESTURES is not set` + Goodix `gf_irq` `!fb_black` gate).
-  - **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** (`12.54 MiB`) remains available for standalone kernel-only upgrades via AnyKernel3 (`split_boot` + `flash_boot` preserving `Magisk 30.7` ramdisk).
-  - Full patch list, upstream commit base (`684a9611`), and build guide are in [`kernel/README.md`](../kernel/README.md).
-- **Reproducible Offline Trim & Repack (`scripts/`):**
-  1. `scripts/build_slim_sys.py` edits a copy of stock `system.img` in-place in user-space via **`debugfs -w`**, removing all `50` ROM bloat dirs, writing the `11` modded files with exact stock `uid`/`gid`/`mode`/`security.selinux` extended attributes, running `e2fsck -f -y` (`0.0% non-contiguous`), and zeroing freed blocks via **`zerofree`**.
-  2. `scripts/pack_sdat.py` reads `dumpe2fs` free block ranges into Android sparse `DONT_CARE` (`0xCAC3` -> `erase`) chunks, converts to Oreo `v4` `system.new.dat` + `system.transfer.list` via `img2sdat.py`, verifies exact bit-for-bit `sdat2img.py` SHA-256 round-trip + `e2fsck -f -n`, and compresses via **`brotli -q 6`**.
-  3. `scripts/build_slim_zip.py` packs the final `11`-entry standalone flashable ZIP (passing `--boot-img work/kernel_plan/boot_kenzo_v1_1.img`, `509.47 MiB`, CRC verified).
+### Modern Security, System Assets & Keyboard
+- **Root CA Certificates:** Updated to **`113` Mozilla NSS root CA certs** (`ISRG Root X1` `6187b673.0` + `ISRG Root X2` `8794b4e3.0`).
+- **Timezones:** Updated to **`tzdata2026e`** + `tzlookup.xml` (`ianaversion="2026e"`).
+- **Emoji:** Updated to **`NotoColorEmoji.ttf` `v2.047`** (`CBDT/CBLC`, `10 MB`).
+- **Web Engine:** Dual-arch **Cromite SystemWebView `138.0.7204.169`** (`minSdk 26`, `targetSdk 35`, `relros: 2/2`).
+- **Keyboard:** Replaced outdated `LatinIME` (`36.8 MB`) with **`HeliBoard v4.2`** (`/system/app/HeliBoard/` + `arm64-v8a` `libjni_latinime.so` & `libandroidx.graphics.path.so`).
+- **Extra Slimming:** Removed `/system/usr/share/vim` & `/system/xbin/vim`, `17` unused `*Accent` overlays (kept `Black`, `Blue`, `Teal`, `White`), `97` ringtones (`5` kept), `70` notifications (`5` kept), `19` alarms (`4` kept), and `63` rare/CJK fonts (`4` Devanagari fonts kept, `110` total fonts).
 
 ---
 
-## 6. Verified Live Device Telemetry
+## 5. Phase C — Kernel v2.0 (`SukiSU-Nova v3.0.0` + Linux `v4.0` `overlayfs`)
 
-Measured directly on live `kenzo` (`3 GB / 32 GB`) after flashing all-in-one `ArrowOS-8.1-kenzo-FINAL.zip` (`v1.2.0` single-ZIP flash with `Kenzo-OS Kernel v1.1` built in):
+- **Two Kernel Options (`3.10.108-Kenzo-OS`, `Enforcing`):**
+  - **`Kernel v2.0` (`kenzo-os-sukisu-ovl`, pre-baked in `KenzoOS-v2.0-FINAL.zip`):** Built-in **`SukiSU-Ultra` (`v3.0.0-4bec532d@builtin`, `KSU_VERSION=30201`, `ksud 3.0.0 uapi: 6`)** via manual hooks (`security/security.c`, `kernel/sys.c`, `fs/{exec,open,read_write,stat}.c`) + **backported mainline Linux `v4.0` `fs/overlayfs/`** + **`CONFIG_TMPFS_XATTR=y`** (`multi-lowerdir`, `upperdir`, `workdir`, `RENAME_EXCHANGE`/`RENAME_WHITEOUT`, SELinux `ext4`/`labeledfs` `xattr` fallback).
+  - **`Kernel v1.1` (`kenzo-os`, standalone AK3):** Clean `-O2` / `Westwood+` / `WireGuard v1.0.20220627` / power-button-only wake / screen-on Goodix FP kernel with **no** SukiSU (ideal for Magisk or non-root).
+- **Companion APK (`SukiSU_Nova_v3.0.0_kenzo.apk`):** Patches 5 unguarded Android 10 (API 29) `Window.set*ContrastEnforced` calls so the manager runs cleanly on Android `8.1`, signed with the local cert trusted in `apk_sign.c`. Must be installed in `/data/app` (`throne_tracker.c` scans `/data/app` only).
+- **Systemless Module Mounter (`Kenzo-OverlayFS-Metamodule-v1.0.zip`):** Required by SukiSU v3.0's modular architecture (`metamodule=1`) to mount enabled module `system/` layers via our native backported `overlayfs`. Also bundles 4 minimal Android `8.1` `sepolicy.rule` lines allowing `init`-spawned `service.d`/module scripts to opt into `u:r:ksu:s0` via `busybox runcon`.
+- **Offline Build Pipeline:** Clean `v1.2.0` `system.img` patched via `debugfs -w` + `e2fsck -f -y` + `zerofree` -> sparse `DONT_CARE` -> Oreo `v4` `img2sdat` + `sdat2img` SHA-256 round-trip -> `brotli -q 6` (`system.new.dat.br` `506.47 MB`) -> `KenzoOS-v2.0-FINAL.zip` (`495.10 MiB`, `delete("/system/addon.d/99-magisk.sh");` included).
+
+---
+
+## 6. Verified Live Device Telemetry (`efb4e900`, `KenzoOS v2.0`)
 
 | Metric | Observed Result |
 |---|---|
-| **Cold Boot Time** | **`25.62s – 29.00s`** *(`29.00s` fresh single-ZIP flash)* · `26.53s` *(`v1.0`)* · `28.11s` *(stock `boot.img`)* |
-| **Root & Safety Integrity** | `Magisk 30.7:MAGISKSU` (`addon.d` & AnyKernel3 auto-survived) |
-| **Cromite WebView** | `(com.android.webview, 138.0.7204.169)`, `Valid package`, `relros: 2/2` |
-| **Idle & Charging Temp** | **`26.2°C – 27.2°C`** *(post-kernel flash USB charge)* · `29.7°C – 32.0°C` *(stock kernel)* |
-| **Usable Free RAM (`-/+ buffers/cache`)** | `1,009 – 1,268 MB` + `1,023 MB` `lz4` ZRAM (`extra_free_kbytes = 36864`) |
-| **SELinux & Crash Health** | `0` tunable `avc: denied`, `0` crash tombstones, `0` kernel Oops/BUGs, `0.00%` Settings UI jank |
-| **Sleep Gate & Hardware** | Touch (`ft5x06_ts`) powers off on sleep, Goodix `fb_black` FP screen-on gate active, `5 GHz` Wi-Fi (`433 Mbps`), `TCP Westwood+`, `WireGuard 1.0.20220627` |
+| **Cold Boot Time** | **`37s`** (`KenzoOS-v2.0-FINAL.zip` dirty flash, `RC=0`) · `38.9s` post-tuning reboot |
+| **Kernel & SELinux** | `3.10.108-Kenzo-OS-g40c466db-dirty #2` · **`Enforcing`** · **`0`** `avc: denied` |
+| **OverlayFS & AdBlock** | `KSU on /system/etc type overlay` (`rc=0`, `91,982` lines; `googleads` → `Connection refused`) |
+| **HTTPS / TLS (`113` CAs)** | `google.com`, `github.com`, `acme-v02.api.letsencrypt.org` → **`HTTP 200`** (`5 GHz 433 Mbps`) |
+| **Web Engine & IME** | `Cromite WebView 138.0.7204.169` (`relros: 2/2`) · `HeliBoard v4.2` default & popup OK |
+| **Root & Modules** | `SukiSU-Nova v3.0.0` (`Built-in / Working / 30201-6`) · `Zygisk Next 1.5.3` · `YouTube RVX` bind-mounted |
+| **Cold Launch & Scroll** | `Settings 493 ms` · `About 281 ms` · `109/109` frames (`0.00%` jank) · `Play Store 1,331 ms` · `SukiSU Nova 1,453 ms` |
+| **RAM / Storage / Thermals** | `785 MB` free (`Swap 0/1,023 MB lz4`) · `/system 1.3G/2.4G` · `/data 4.5G/24G` (`19%`) · `28.2°C` batt · `0` crashes |
+| **Hardware & Sleep Gate** | `49` sensors · `2` cameras · `1` Goodix print (`gx_fpd` screen-on gate) · BT `80:1D:00:92:8A:9E` OK |

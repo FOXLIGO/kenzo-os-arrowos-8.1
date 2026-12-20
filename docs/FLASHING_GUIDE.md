@@ -1,112 +1,86 @@
-# Flashing & Setup Guide — Kenzo OS (ArrowOS 8.1)
+# Flashing & Setup Guide — Kenzo OS v2.0 (ArrowOS 8.1)
 
 Supported devices: **Xiaomi Redmi Note 3 (`kenzo`)** & **Redmi Note 3 SE (`kate`)** with an unlocked bootloader and **TWRP Recovery**.
 
 ---
 
-## Downloads
-Grab the verified release archives from **[GitHub Releases](../../releases)**:
-- **All-in-One ROM (`v1.2.0`, Includes `Kenzo-OS Kernel v1.1`):** `ArrowOS-8.1-kenzo-FINAL.zip` (`509.47 MiB` / `534,215,497` bytes) + `.sha256` (`D46438A2862324786E15E8CFE517D76D21184611735ADEF9AB6377E9BF1BB3DC`)
-- **Standalone Kernel (`kernel-v1.1`, only needed if keeping another ArrowOS 8.1 ROM):** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`12.54 MiB` / `13,148,064` bytes) + `.sha256` (`FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D`)
+## Downloads (Verify SHA-256 Before Flashing!)
 
-Always verify the SHA-256 checksum before flashing!
+Grab releases from **[GitHub Releases](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases)**:
 
----
-
-## Option A — Clean Flash (Fresh Install / New Device)
-
-1. **Boot into TWRP Recovery** (`Vol Up + Power`) and decrypt `/data` if prompted.
-2. *(Recommended)* Take a **Boot + System + Data** backup in TWRP first.
-3. Go to **Wipe -> Advanced Wipe** and wipe:
-   - `Dalvik / ART Cache`
-   - `System`
-   - `Data`
-   - `Cache`
-   *(Do **NOT** wipe Internal Storage unless starting completely from zero.)*
-4. Go to **Install** and flash:
-   1. `ArrowOS-8.1-kenzo-FINAL.zip` *(flashes both baked `/system` + `Kenzo-OS Kernel v1.1` `boot.img` automatically)*
-   2. **OpenGApps ARM64 8.1 Pico** *(if you want Google Play Store & GMS — optional)*
-   3. **Magisk ZIP (v30.7 or compatible)** *(optional, for root)*
-5. Wipe `Cache/Dalvik` if prompted and **Reboot System**.
-   *(First boot runs ~25–35 seconds; `SetupWizard` and unused OpenGApps bloat stay clean.)*
+| Archive | Size | SHA-256 | Purpose |
+|---|---|---|---|
+| **`KenzoOS-v2.0-FINAL.zip`** (`v2.0.0`) | `495.10 MiB` | `B8264E7F0B476F3437DC4B04F02949363A804CFCB8F4C06610A0597BE6751AD7` | **All-in-One ROM + Kernel v2.0 (`SukiSU + OverlayFS`)** |
+| **`Kenzo-OS-Kernel-v2.0-SukiSU-OVL-kenzo-AK3.zip`** | `12.60 MiB` | `B87C58003248B84C9DFAF101E79B6400826BDBD5640C5FDB3F3C417FBE7F45E1` | Standalone Kernel **WITH** SukiSU + Linux 4.0 OverlayFS |
+| **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** | `12.54 MiB` | `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D` | Standalone Kernel **WITHOUT** SukiSU (Magisk-safe / non-root) |
+| **`SukiSU_Nova_v3.0.0_kenzo.apk`** | `11.94 MiB` | `E76AE8006034103162BF854151D5C891AAA8B39ACDF127FEBADB5AC05DC09107` | Android `8.1`-patched root manager (install in `/data/app`) |
+| **`Kenzo-OverlayFS-Metamodule-v1.0.zip`** | `1.88 KiB` | `AC1B54D5E4DB2088CAD1A249D38075D50020D7B3BA60A086E252D4FF1EF539BD` | SukiSU `/system` mounter + 4-line Android `8.1` `sepolicy.rule` |
+| **`splash_kenzo_os.img`** *(optional)* | `11.00 MiB` | `D3E19BACBE5D56F87178A02AC45582135ABBCD75BEE60D6BA80C8044F8596DD5` | Custom boot logo (Fastboot bunny preserved) |
 
 ---
 
-## Option B — Dirty Flash (Updating From ArrowOS 8.1 Without Data Loss)
+## Option A — Clean Flash (Fresh Kenzo OS v2.0 Setup)
 
-If you are already running ArrowOS 8.1 (with existing apps, logins, Wi-Fi passwords, OpenGApps Pico, and Magisk):
-
-1. Boot into **TWRP** -> decrypt `/data` (required so `addon.d` can access `/data/adb/magisk` and `/sdcard`).
-2. *(Safety)* Create a quick **Boot + System** Nandroid backup before testing.
-3. Go to **Install -> select `ArrowOS-8.1-kenzo-FINAL.zip`** *(single ZIP already contains `Kenzo-OS Kernel v1.1`)*.
-   - `backuptool.sh` preserves `OpenGApps` (`70-gapps.sh`), `hosts` (`50-cm.sh`), and `Magisk` (`99-magisk.sh` automatically re-patches `boot.img`).
-   - `updater-script` cleans any `10` unwanted OpenGApps setup/TTS/sync packages right after restore.
-4. *(Recommended Safety if `/data` was skipped)* Queue **Magisk ZIP** after `FINAL.zip` only if `99-magisk.sh` was unavailable.
-5. **Reboot System** — all user apps, logins, Wi-Fi networks, root, custom kernel, and `/data` settings remain active.
-
----
-
-## Option C — Kernel-Only Flash (Keep Everything Untouched)
-
-Already running ArrowOS 8.1 or Kenzo OS and only want **`Kenzo-OS Kernel v1.1`** (`3.10.108-Kenzo-OS`)?
-
-1. Boot into **TWRP Recovery** -> take a quick **Boot** backup (`64 MB`).
-2. Flash **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`**.
-   - Uses AnyKernel3 `split_boot` + `flash_boot` to swap `Image.gz-dtb` in-place while patching and preserving your existing **Magisk 30.7** ramdisk automatically (no Magisk reflash needed).
-3. **Reboot System** — verify **Settings -> System -> About phone -> Kernel version** (`3.10.108-Kenzo-OS-g40c466db`).
+1. Boot into **TWRP Recovery** (`Vol Up + Power`) and back up `Boot + System + Data`.
+2. **Wipe → Advanced Wipe:** `Dalvik / ART Cache`, `System`, `Data`, `Cache` *(keep Internal Storage)*.
+3. **Install:**
+   1. **`KenzoOS-v2.0-FINAL.zip`** *(already includes `Kenzo-OS Kernel v2.0` — no separate kernel flash needed!)*
+   2. *(Optional)* **OpenGApps ARM64 8.1 Pico**
+4. **Reboot System** (`~35–40s`).
+5. Install **`SukiSU_Nova_v3.0.0_kenzo.apk`** normally like any APK (do **not** place it in `/system/app/`).
+6. *(Optional, for `/system` modules like AdBlock `hosts`)* In **SukiSU Nova → Modules → Install**, pick **`Kenzo-OverlayFS-Metamodule-v1.0.zip`** and reboot.
 
 ---
 
-## Optional Post-Boot `/data` Tweaks (Not Baked in `/system`)
+## Option B — Dirty Flash (Updating From ArrowOS 8.1 / Kenzo OS v1.x)
 
-These live user-space settings live inside `/data` (`Settings.Global`, `appops`, `PackageManager`) and complement the ROM well on 3 GB RAM:
+1. Boot into **TWRP** and decrypt `/data` (backup `Boot + System` first).
+2. **Coming from Magisk?** Delete `/system/addon.d/99-magisk.sh` in TWRP first so Magisk doesn't re-patch over SukiSU. *(Do **not** mix Magisk and SukiSU.)*
+3. Flash **`KenzoOS-v2.0-FINAL.zip`** — `70-gapps.sh` preserves OpenGApps (`Phonesky`/`GMS`/`GSF`) automatically and cleans `10` unused OpenGApps setup dirs.
+4. **Reboot System**, install **`SukiSU_Nova_v3.0.0_kenzo.apk`** (if not installed), and confirm **HeliBoard** is active under **Settings → System → Languages & input**.
 
-### 1. Snappier UI (`0.5x` Animation Scales)
-Enable **Settings -> System -> Developer options** (or run via ADB):
-```bash
-adb shell settings put global window_animation_scale 0.5
-adb shell settings put global transition_animation_scale 0.5
-adb shell settings put global animator_duration_scale 0.5
-```
+> **Note:** On dirty flash over OpenGApps, `70-gapps.sh` leaves an empty symlink-only `/system/app/LatinIME/lib64/arm64/` folder (no APK — completely harmless).
 
-### 2. Faster Idle Doze (Lower Standby Drain)
-Enters Light Doze after `3` min and Deep Doze quickly without waiting on GPS/motion checks:
-```bash
-adb shell settings put global device_idle_constants \
-  "light_after_inactive_to=180000,light_pre_idle_to=180000,inactive_to=600000,sensing_to=0,locating_to=0,motion_inactive_to=300000,idle_after_inactive_to=300000"
-```
+---
 
-### 3. Restrict Background Churn on Heavy Third-Party Apps
-```bash
-adb shell cmd appops set <package.name> RUN_IN_BACKGROUND ignore
-```
+## Option C — Kernel-Only Flash (Keep Your Existing ROM)
 
-### 4. Profile-Guided ART Compile (`root`)
-Force immediate `speed` compilation on core UI and `speed-profile` on heavy daily apps:
-```bash
-adb shell su -c "cmd package compile -m speed -f com.android.systemui com.android.settings org.lineageos.trebuchet com.android.webview"
-adb shell su -c "cmd package compile -m speed-profile -f com.google.android.youtube com.android.vending"
+- **WITH SukiSU + Linux 4.0 OverlayFS:** Uninstall Magisk first, flash **`Kenzo-OS-Kernel-v2.0-SukiSU-OVL-kenzo-AK3.zip`** in TWRP, then install `SukiSU_Nova_v3.0.0_kenzo.apk` (+ optional `Kenzo-OverlayFS-Metamodule-v1.0.zip`).
+- **WITHOUT SukiSU (Magisk-safe / non-root):** Flash **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** in TWRP — AnyKernel3 automatically preserves your Magisk ramdisk.
+
+---
+
+## Optional Post-Boot Tweaks Preset
+
+Run [`scripts/kenzo_v2_recommended_tweaks.sh`](../scripts/kenzo_v2_recommended_tweaks.sh) via root shell to apply:
+- `0.5x` window/transition/animator scales
+- Tighter `10m` Doze standby constants *(note: GMS Phenotype may sync back defaults over Wi-Fi)*
+- Safe Boeffla Wi-Fi wakelock blocklist (`qcom_rx_wakelock;wlan_wow_wl;wlan_extscan_wl`)
+- Subtle KCAL display profile (`sat=265`, `cont=258`, neutral white balance)
+- Clean `+2 dB` Sound Control headphone/speaker boost
+
+### Android `8.1` SukiSU `service.d` / Module Script Tip
+On Android `8.1` Oreo, `ksud` spawns `service.d` and `modules/*/service.sh` in `u:r:init:s0`, where `getprop` / `settings` / `ime` may hit SELinux denials. With **`Kenzo-OverlayFS-Metamodule-v1.0.zip`** installed (`sepolicy.rule` included), adding this loop-proof guard at the top of any custom root script switches it cleanly into `u:r:ksu:s0`:
+
+```sh
+if [ -z "$_KENZO_KSU" ] && [ -x /data/adb/ksu/bin/busybox ]; then
+  export _KENZO_KSU=1
+  exec /data/adb/ksu/bin/busybox runcon u:r:ksu:s0 /system/bin/sh "$0" "$@"
+fi
 ```
 
 ---
 
-## Rebuilding From Source (Windows + WSL1)
-
-If you want to customize [`configs/system/`](../configs/system/) or [`configs/debloat_list.json`](../configs/debloat_list.json) and rebuild the slim ZIP offline:
-
-1. Extract stock `Arrow-v8.1-kenzo-OFFICIAL-20180901.zip` into `source/` and run `sdat2img.py` to produce `extracted_readonly/system.img`.
-2. Download a compatible **Cromite SystemWebView APK** (`minSdk <= 27`) into `configs/system/app/webview/webview.apk` (see [`configs/system/app/webview/README.md`](../configs/system/app/webview/README.md)).
-3. Inside Ubuntu WSL (`e2fsprogs`, `zerofree`, `brotli`, `python3`):
-   ```bash
-   python3 scripts/build_slim_sys.py
-   python3 scripts/pack_sdat.py
-   python3 scripts/build_slim_zip.py --boot-img work/kernel_plan/boot_kenzo_v1_1.img
-   ```
-   Output ZIP is written and CRC-verified at `builds/ArrowOS-8.1-kenzo-FINAL.zip`.
+## Optional Custom Boot Logo (`splash_kenzo_os.img`)
+Always back up stock `splash` first:
+```bash
+dd if=/dev/block/bootdevice/by-name/splash of=/sdcard/splash_stock.img
+```
+Then flash `splash_kenzo_os.img` via `dd` or `fastboot flash splash splash_kenzo_os.img`.
 
 ---
 
-## Troubleshooting & Rollback
-- **Roll back anytime:** Boot TWRP (`Vol Up + Power`) -> **Restore** -> select your pre-flash **Boot + System** backup (`~30s`).
-- **Play Store missing after dirty flash:** Flash **OpenGApps ARM64 8.1 Pico** in TWRP (your Google account & app data in `/data` remain intact).
-- **Root missing after dirty flash:** Flash **Magisk ZIP** in TWRP (`99-magisk.sh` failed or `/data` was locked during OTA).
+## Rebuilding Kernels From Source (Ubuntu 22.04 / WSL1)
+- **Clean Kernel v1.1:** `bash kernel/build_kenzo_kernel.sh`
+- **Kernel v2.0 (SukiSU + OverlayFS):** `bash kernel/build_kenzo_v2_sukisu_ovl.sh`
+- **Package AnyKernel3:** `python3 kernel/pack_ak3.py --image <Image.gz-dtb> --ak3-dir <AnyKernel3> --out <out.zip>`
