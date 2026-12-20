@@ -1,96 +1,68 @@
-# Kenzo-OS Kernel (`3.10.108-Kenzo-OS`)
+# Kenzo-OS Kernels (`3.10.108-Kenzo-OS`)
 
-**Zero-bug, stability-first custom Linux `3.10.108` kernel** built cleanly from **ArrowOS 8.1 upstream source** (`ArrowOS-Devices/android_kernel_xiaomi_msm8956`, `arrow-8.x`) for **Xiaomi Redmi Note 3 (`kenzo` / `kate`)**, packaged as a **Magisk-preserving AnyKernel3** flashable ZIP.
+Two clean, stability-first **Linux `3.10.108`** kernels built from **ArrowOS 8.1 upstream source** (`ArrowOS-Devices/android_kernel_xiaomi_msm8956`, `arrow-8.x`) for **Xiaomi Redmi Note 3 (`kenzo` / `kate`)** — pick the one that fits your setup!
+
+## Compare Both Kernels
+
+| Detail | **`Kernel v2.0 (SukiSU + OverlayFS)`** | **`Kernel v1.1 (Without SukiSU / Clean)`** |
+|---|---|---|
+| **Download** | [`Kenzo-OS-Kernel-v2.0-SukiSU-OVL-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v2.0-sukisu-ovl) | [`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v1.1) |
+| **Size** | `13,212,303` B (`12.60 MiB`) | `13,148,064` B (`12.54 MiB`) |
+| **SHA-256** | `B87C58003248B84C9DFAF101E79B6400826BDBD5640C5FDB3F3C417FBE7F45E1` | `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D` |
+| **Pre-baked In** | `KenzoOS-v2.0-FINAL.zip` | `ArrowOS-8.1-kenzo-FINAL.zip` (`v1.2.0`) |
+| **Built-in Root** | **SukiSU-Ultra `builtin` (`v3.0.0`, `30201-6`)** | None *(Magisk-compatible / non-root)* |
+| **Native `overlayfs`** | **Linux `v4.0` backport + `CONFIG_TMPFS_XATTR=y`** | Not included |
+| **SELinux** | **Enforcing** | **Enforcing** |
+| **Recommended For** | Magisk-free root + OverlayFS modules (`KenzoOS v2.0`) | **Magisk 30.7** or root-free ArrowOS 8.1 users |
+| **Extra Files** | Install `SukiSU_Nova_v3.0.0_kenzo.apk` (+ `Kenzo-OverlayFS-Metamodule-v1.0.zip` for `/system` modules) | None needed |
+
+> **Important:** Do **not** run **SukiSU** and **Magisk** at the same time. If switching from Magisk to **Kernel v2.0**, uninstall Magisk first (or flash `KenzoOS-v2.0-FINAL.zip` after deleting `/system/addon.d/99-magisk.sh`). If you want to keep Magisk, stay on **Kernel v1.1**.
+
+---
+
+## Shared Base Upgrades (Both `v1.1` and `v2.0`)
 
 | Detail | Value |
 |---|---|
-| **Kernel Version** | `3.10.108-Kenzo-OS-g40c466db` (`Foxligo@Kenzo-OS #2`) |
 | **Upstream Base** | `ArrowOS-Devices/android_kernel_xiaomi_msm8956` (`arrow-8.x` @ `684a9611`) |
 | **Toolchain** | AOSP `aarch64-linux-android-4.9` (`oreo-release`, GCC `4.9.x 20150123`) |
-| **Compiler Optimization** | `-O2` kernel-wide + `-O3` (`crypto/`) |
-| **Flash Package** | `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`13,148,064` bytes / `12.54 MiB`) |
-| **Package SHA-256** | `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D` |
-| **Magisk Compatibility** | `split_boot` + `flash_boot` AnyKernel3 flow (auto-preserves `Magisk 30.7` ramdisk) |
+| **Compiler Flags** | `-O2` kernel-wide + `-O3` (`crypto/`) |
+| **Networking** | `TCP Westwood+` default (`reno`/`cubic` kept) + `MSG_FASTOPEN` (`tcp_fastopen = 1`) + **`WireGuard v1.0.20220627`** |
+| **Efficiency & Fixes** | `CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y`, `LZ4`/`LZ4HC` crypto, `# CONFIG_CORESIGHT`, `evdev kvfree`, `uid_sys_stats` overflow fix, `sched/rt` rq lock fix, `10` `dmesg` spam cuts |
+| **Sleep Wake Policy** | Power-button-only wake (`# CONFIG_WAKE_GESTURES`, `ft5x06_ts` full rail off on sleep) + screen-on-only Goodix `gf318m` FP |
+| **Excluded (Safety)** | No `FORCE_FAST_CHARGE`, no CPU/GPU OC/UV, no `NO_MMC_CRC`, normal Qualcomm PMIC charging |
 
 ---
 
-## Included Category-A Upgrades
+## Extra Features in `Kernel v2.0 (SukiSU + OverlayFS)`
+Reference patches live in [`kernel/sukisu-overlayfs/`](sukisu-overlayfs/):
+- **`SukiSU-Ultra` `builtin` (`v3.0.0-4bec532d@builtin`, `KSU_VERSION=30201`, `uapi: 6`)** via manual hooks (`security/security.c`, `kernel/sys.c`, `fs/{exec,open,read_write,stat}.c`).
+- **Backported Linux `v4.0` `fs/overlayfs/`** (`super.c`, `inode.c`, `dir.c`, `readdir.c`, `copy_up.c`, `ovl_compat.h`) with `CONFIG_OVERLAY_FS=y`, `CONFIG_TMPFS_XATTR=y`, multi-`lowerdir=a:b:c`, `upperdir`, `workdir`, `vfs_open` + `clone_private_mount`, `RENAME_EXCHANGE`/`RENAME_WHITEOUT` (post-`d_move` re-lookup + rollback fix), and SELinux `ext4`/`labeledfs` `xattr` fallback.
+- **Verified Live (`efb4e900`, `Enforcing`):** All 4 torture tests passed (RO multi-`lowerdir`, RW copy-up/whiteout/opaque `rm -rf`, `/system/etc` `hosts` `2,623,734` B AdBlock overlay, `tmpfs` `upperdir`+`workdir`), `0` crashes, `0` overlay AVC denials.
 
-Every change was chosen strictly for latency, efficiency, and upstream correctness with zero risky hardware overrides:
-
-1. **Compiler Speed Optimization (`-O2` + `crypto/` `-O3`):**
-   - Disabled `CONFIG_CC_OPTIMIZE_FOR_SIZE` (`-Os` -> `-O2`) across the kernel (`Makefile` updated cleanly to guard `-Wmaybe-uninitialized` under `-O2` just like upstream `-Os`), plus `-O3` on `crypto/` (`d38c7a16`).
-2. **Networking (`TCP Westwood+` & `MSG_FASTOPEN`):**
-   - Enabled `CONFIG_TCP_CONG_WESTWOOD=y` + `CONFIG_DEFAULT_WESTWOOD=y` (`westwood` default congestion control; `reno` and `cubic` retained) and default `MSG_FASTOPEN` client support (`tcp_fastopen = 1`).
-3. **Power-Efficient Workqueues & Telemetry Cleanup:**
-   - Enabled `CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y` (`/sys/module/workqueue/parameters/power_efficient = Y`).
-   - Disabled unused silicon trace debug subsystem (`# CONFIG_CORESIGHT is not set`) and applied `10` targeted `dmesg` spam-pruning commits.
-4. **`LZ4` Compression & Crypto Parity:**
-   - Enabled `CONFIG_LZ4_COMPRESS=y`, `CONFIG_LZ4HC_COMPRESS=y`, `CONFIG_LZ4_DECOMPRESS=y`, `CONFIG_CRYPTO_LZ4=y`, `CONFIG_CRYPTO_LZ4HC=y` alongside `lz4` ZRAM.
-5. **Upgraded WireGuard (`v1.0.20220627`):**
-   - Replaced stale `0.0.20180809` tree & broken `zx2c4` build-time fetcher with `WireGuard/wireguard-linux-compat` `v1.0.20220627` built statically (`CONFIG_WIREGUARD=y`).
-6. **Upstream Core Stability Fixes & Power-Button-Only Sleep Guard (`v1.1`):**
-   - **Goodix `gf318m` Screen-On-Only Fingerprint (`drivers/input/fingerprint/goodix/gf_spi.c`):** Removed `enable_irq_wake(gf_dev->irq)` so accidental pocket/finger touches never wake the CPU from suspend, gated `gf_irq()` on `!gf.fb_black` (`FB_BLANK_UNBLANK` only, unlocking normally once Power button wakes the screen), and downgraded `gf_suspend_test` / `gf_resume_test` `KERN_ERR` log prints to `pr_debug`.
-   - **Touchscreen Full Sleep (`# CONFIG_WAKE_GESTURES is not set` + `ft5x06_ts.c` fix):** Disabled kernel wake-gesture hooks cleanly so `ft5x06_ts_suspend()` always executes `disable_irq`, `FT_PMODE_HIBERNATE`, and `power_on(false)` (cutting touchscreen rail power completely while screen is off).
-   - `UPSTREAM: Input: evdev - use kvfree() in evdev_release()` (`da714d78` / `be05d3d8`)
-   - `uid_sys_stats: fix overflow when io usage delta is negative` (`cd539c71`)
-   - `sched/rt: Reduce rq lock contention by eliminating locking of non-feasible target` (`f8efa2c0`, non-HMP `rt.c` contention cleanup cleanly skipped)
+### Note on `Kenzo-OverlayFS-Metamodule-v1.0.zip`
+Even with native `overlayfs` in the kernel, **SukiSU-Ultra v3.0 (`uapi 6`)** requires a metamodule (`metamodule=1`) to mount module `system/` layers — just like on modern Android 14/15 phones. Flash `Kenzo-OverlayFS-Metamodule-v1.0.zip` (`1.6 KiB`) in SukiSU Nova → `Modules` if you use `/system` modules (such as AdBlock `hosts`).
 
 ---
 
-## Intentionally Excluded (Zero-Bug & Cool-Charging Policy)
+## Building `v1.1` From Source
 
-To keep battery thermals cool, USB/AC charging at stock Qualcomm PMIC behavior, and hardware 100% bug-free across `kenzo`/`kate` panels and Goodix/FPC sensors, all risky kernel mods were excluded:
-
-- **No** `FORCE_FAST_CHARGE` or `2000mA` USB/AC current overrides
-- **No** CPU/GPU overclocking or undervolting
-- **No** `STATE_NOTIFIER` or `FINGERPRINT_BOOST` hacks
-- **No** disabling eMMC CRC (`NO_MMC_CRC`)
-- Retained `CONFIG_CPU_BOOST=y` (`40 ms` SELinux-clean input boost in `init.arrow.rc`), `boeffla_wakelock_blocker v1.1.0`, `adreno_idler`, `KCAL`, `sound_control`, `wake_gestures`, `FPC1020`, and `Goodix GF318M`.
-
----
-
-## Live Verification Results (`efb4e900`)
-
-Flashed over live **Kenzo OS (`ArrowOS 8.1` + `patch-v9` + `Magisk 30.7`)** via TWRP `twrp install`:
-
-- **TWRP Flash & Magisk Survival:** `RC=0` (`13s`), AnyKernel3 auto-detected and preserved existing `1,867,186 B` `Magisk 30.7` ramdisk (`30.7:MAGISKSU` verified post-boot).
-- **Cold Boot Time (`/proc/uptime` to `sys.boot_completed=1`):** **`25.62s`** *(vs `26.53s` in `v1.0` and `28.11s` stock kernel baseline)*.
-- **Sleep Power Gates:** `ANDROID_TOUCH` completely disabled (`ft5x06_power_on, power_ldo_gpio` powers touch down on sleep) and Goodix `goodix_fb_state_chg_callback` verified tracking display blank/unblank cleanly (`gx_fpd` + `fingerprint@2.0-service-custom` active).
-- **TCP & WireGuard:** `westwood` default (`westwood reno cubic`), `tcp_fastopen = 1`, `WireGuard 1.0.20220627` loaded (`wgtest0` interface create/delete passed in `v1.0`), `ping 1.1.1.1` & `8.8.8.8` `0%` packet loss.
-- **5 GHz Wi-Fi & Bluetooth:** `wlan0` connected at **`5745 MHz` (`433 Mbps`)**, Bluetooth toggle (`80:1D:00:92:8A:9E`) `0` crashes (`v1.0`).
-- **Hardware & Sensors:** Goodix fingerprint (`gx_fpd` running, enrolled print intact), **`41/41`** sensors running, `2` camera devices initialized, audio/KCAL/sound_control/adreno_idler (`Y`) active.
-- **Thermals & UI Smoothness:** Battery **`26.2°C – 27.2°C`** while USB-charging normally; Settings UI scroll `57/57` frames rendered (`0` janky frames, `0.00%`); `0` tunable SELinux `avc: denied`, `0` crash logcat lines, `0` kernel Oops/BUGs.
-
----
-
-## Building From Source
-
-Inside **Ubuntu 22.04 (native Linux or WSL1 `LxFS` such as `/root/kenzo_kernel`)** with `build-essential bc bison flex libssl-dev libelf-dev device-tree-compiler ccache git xz-utils lz4 zip unzip python-is-python3 python2`:
+Inside **Ubuntu 22.04 (Linux or WSL1 `LxFS`)**:
 
 ```bash
 bash kernel/build_kenzo_kernel.sh
-```
-
-Then package into a clean AnyKernel3 flashable ZIP using an untouched checkout of [`osm0sis/AnyKernel3`](https://github.com/osm0sis/AnyKernel3):
-
-```bash
 python3 kernel/pack_ak3.py \
   --image ~/kenzo_kernel/out_kenzo/arch/arm64/boot/Image.gz-dtb \
   --ak3-dir /path/to/AnyKernel3 \
   --out builds/Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip
 ```
 
-*(Note: `Kenzo-OS Kernel v1.1` is also pre-baked directly into `ArrowOS-8.1-kenzo-FINAL.zip` `v1.2.0` via `scripts/build_slim_zip.py --boot-img`.)*
+For `v2.0`, apply the patches in [`kernel/sukisu-overlayfs/`](sukisu-overlayfs/) + `SukiSU-Ultra` (`builtin` branch) + mainline Linux `v4.0` `fs/overlayfs/` on top of `kenzo-os` (`40c466db`) before compiling.
 
 ---
 
-## Kernel Credits & Acknowledgments
+## Credits
 
-- **[ArrowOS Team](https://github.com/ArrowOS-Devices/android_kernel_xiaomi_msm8956)** — Upstream `msm8956` Oreo kernel source (`arrow-8.x`)
-- **[LineageOS](https://github.com/LineageOS)** — `msm8956` base kernel bringup & `lineageos_kenzo_defconfig` foundation
-- **Adarsh-MR / caf-8956 upstream contributors** — Upstream Category-A scheduler/TCP/dmesg/uid_sys_stats commits
-- **[Lord Boeffla](https://github.com/andip71)** — `boeffla_wakelock_blocker v1.1.0`
-- **[Jason A. Donenfeld (`zx2c4` / WireGuard)](https://www.wireguard.com/)** — `wireguard-linux-compat v1.0.20220627`
-- **[`osm0sis`](https://github.com/osm0sis/AnyKernel3)** — `AnyKernel3` Magisk-preserving boot image flasher
-- **`arter97`**, **`savoca`**, & **`flar2`** — `adreno_idler`, `KCAL`, `sound_control`, and `wake_gestures` drivers already integrated in the ArrowOS base tree
+- **[ArrowOS Team](https://github.com/ArrowOS-Devices/android_kernel_xiaomi_msm8956)** · **[LineageOS](https://github.com/LineageOS)** · **Adarsh-MR / CAF `msm8956` contributors**
+- **[SukiSU-Ultra](https://github.com/SukiSU-Ultra/SukiSU-Ultra) / KernelSU** · **Linux `v4.0` OverlayFS authors**
+- **[Lord Boeffla](https://github.com/andip71)** · **[`zx2c4` / WireGuard](https://www.wireguard.com/)** · **[`osm0sis` / AnyKernel3](https://github.com/osm0sis/AnyKernel3)** · `arter97` · `savoca` · `flar2`

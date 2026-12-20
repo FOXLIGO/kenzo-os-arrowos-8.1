@@ -1,0 +1,395 @@
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+index cac9e02d..c7aea22d 100644
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -192,4 +192,5 @@ source "drivers/soc/Kconfig"
+ 
+ source "drivers/firmware/Kconfig"
+ 
++source "drivers/kernelsu/Kconfig"
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+index 6c4fa8d5..7be30aa2 100644
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -170,3 +170,5 @@ obj-$(CONFIG_ESOC)		+= esoc/
+ obj-$(CONFIG_BIF)		+= bif/
+ obj-$(CONFIG_SENSORS)		+= sensors/
+ obj-$(CONFIG_SENSORS_SSC)	+= sensors/
++
++obj-$(CONFIG_KSU) += kernelsu/
+diff --git a/fs/Kconfig b/fs/Kconfig
+index 3803689d..f6cebe2c 100644
+--- a/fs/Kconfig
++++ b/fs/Kconfig
+@@ -275,5 +275,6 @@ endif # NETWORK_FILESYSTEMS
+ 
+ source "fs/nls/Kconfig"
+ source "fs/dlm/Kconfig"
++source "fs/overlayfs/Kconfig"
+ 
+ endmenu
+diff --git a/fs/Makefile b/fs/Makefile
+index 19e7a09e..4bd3514a 100644
+--- a/fs/Makefile
++++ b/fs/Makefile
+@@ -125,6 +125,7 @@ obj-$(CONFIG_OCFS2_FS)		+= ocfs2/
+ obj-$(CONFIG_BTRFS_FS)		+= btrfs/
+ obj-$(CONFIG_GFS2_FS)           += gfs2/
+ obj-$(CONFIG_F2FS_FS)		+= f2fs/
++obj-$(CONFIG_OVERLAY_FS)	+= overlayfs/
+ obj-y				+= exofs/ # Multiple modules
+ obj-$(CONFIG_CEPH_FS)		+= ceph/
+ obj-$(CONFIG_PSTORE)		+= pstore/
+diff --git a/fs/exec.c b/fs/exec.c
+index dd3cb65e..333b3218 100644
+--- a/fs/exec.c
++++ b/fs/exec.c
+@@ -1500,6 +1500,12 @@ EXPORT_SYMBOL(search_binary_handler);
+ /*
+  * sys_execve() executes a new program.
+  */
++#ifdef CONFIG_KSU
++extern bool ksu_execveat_hook __read_mostly;
++extern int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr, struct user_arg_ptr *argv, struct user_arg_ptr *envp, int *flags);
++extern int ksu_handle_execve_sucompat(int *fd, const char __user **filename_user, void *argv, void *__never_use_envp, int *__never_use_flags);
++#endif
++
+ static int do_execve_common(const char *filename,
+ 				struct user_arg_ptr argv,
+ 				struct user_arg_ptr envp)
+@@ -1546,6 +1552,14 @@ static int do_execve_common(const char *filename,
+ 	clear_in_exec = retval;
+ 	current->in_execve = 1;
+ 
++#ifdef CONFIG_KSU
++	if (unlikely(ksu_execveat_hook)) {
++		struct filename ksu_fn = { .name = filename };
++		struct filename *ksu_fnp = &ksu_fn;
++		ksu_handle_execveat_ksud(NULL, &ksu_fnp, &argv, &envp, NULL);
++	}
++#endif
++
+ 	file = open_exec(filename);
+ 	retval = PTR_ERR(file);
+ 	if (IS_ERR(file))
+@@ -1736,8 +1750,17 @@ SYSCALL_DEFINE3(execve,
+ 		const char __user *const __user *, argv,
+ 		const char __user *const __user *, envp)
+ {
+-	struct filename *path = getname(filename);
+-	int error = PTR_ERR(path);
++	struct filename *path;
++	int error;
++#ifdef CONFIG_KSU
++	{
++		struct user_arg_ptr ksu_argv = { .ptr.native = argv };
++		int ksu_fd = AT_FDCWD;
++		ksu_handle_execve_sucompat(&ksu_fd, &filename, &ksu_argv, NULL, NULL);
++	}
++#endif
++	path = getname(filename);
++	error = PTR_ERR(path);
+ 	if (!IS_ERR(path)) {
+ 		error = do_execve(path->name, argv, envp);
+ 		putname(path);
+@@ -1749,8 +1772,17 @@ asmlinkage long compat_sys_execve(const char __user * filename,
+ 	const compat_uptr_t __user * argv,
+ 	const compat_uptr_t __user * envp)
+ {
+-	struct filename *path = getname(filename);
+-	int error = PTR_ERR(path);
++	struct filename *path;
++	int error;
++#ifdef CONFIG_KSU
++	{
++		struct user_arg_ptr ksu_argv = { .is_compat = true, .ptr.compat = argv };
++		int ksu_fd = AT_FDCWD;
++		ksu_handle_execve_sucompat(&ksu_fd, &filename, &ksu_argv, NULL, NULL);
++	}
++#endif
++	path = getname(filename);
++	error = PTR_ERR(path);
+ 	if (!IS_ERR(path)) {
+ 		error = compat_do_execve(path->name, argv, envp);
+ 		putname(path);
+diff --git a/fs/namespace.c b/fs/namespace.c
+index b015932f..00f04f4d 100644
+--- a/fs/namespace.c
++++ b/fs/namespace.c
+@@ -815,6 +815,7 @@ vfs_kern_mount(struct file_system_type *type, int flags, const char *name, void
+ }
+ EXPORT_SYMBOL_GPL(vfs_kern_mount);
+ 
++struct vfsmount *clone_private_mount(const struct path *path);
+ static struct mount *clone_mnt(struct mount *old, struct dentry *root,
+ 					int flag)
+ {
+@@ -902,6 +903,24 @@ static struct mount *clone_mnt(struct mount *old, struct dentry *root,
+ 	return ERR_PTR(err);
+ }
+ 
++struct vfsmount *clone_private_mount(const struct path *path)
++{
++	struct mount *old_mnt = real_mount(path->mnt);
++	struct mount *new_mnt;
++
++	if (IS_MNT_UNBINDABLE(old_mnt))
++		return ERR_PTR(-EINVAL);
++
++	down_read(&namespace_sem);
++	new_mnt = clone_mnt(old_mnt, path->dentry, CL_PRIVATE);
++	up_read(&namespace_sem);
++	if (IS_ERR(new_mnt))
++		return ERR_CAST(new_mnt);
++
++	return &new_mnt->mnt;
++}
++EXPORT_SYMBOL_GPL(clone_private_mount);
++
+ static inline void mntfree(struct mount *mnt)
+ {
+ 	struct vfsmount *m = &mnt->mnt;
+diff --git a/fs/open.c b/fs/open.c
+index 4bf18067..d35cbed5 100644
+--- a/fs/open.c
++++ b/fs/open.c
+@@ -305,6 +305,10 @@ SYSCALL_DEFINE4(fallocate, int, fd, int, mode, loff_t, offset, loff_t, len)
+  * We do this by temporarily clearing all FS-related capabilities and
+  * switching the fsuid/fsgid around to the real ones.
+  */
++#ifdef CONFIG_KSU
++extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *__unused_flags);
++#endif
++
+ SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
+ {
+ 	const struct cred *old_cred;
+@@ -318,6 +322,10 @@ SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
+ 	if (mode & ~S_IRWXO)	/* where's F_OK, X_OK, W_OK, R_OK? */
+ 		return -EINVAL;
+ 
++#ifdef CONFIG_KSU
++	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
++#endif
++
+ 	override_cred = prepare_creds();
+ 	if (!override_cred)
+ 		return -ENOMEM;
+@@ -761,7 +769,11 @@ int finish_open(struct file *file, struct dentry *dentry,
+ 	BUG_ON(*opened & FILE_OPENED); /* once it's opened, it's opened */
+ 
+ 	file->f_path.dentry = dentry;
+-	error = do_dentry_open(file, open, current_cred());
++	if (!open && dentry->d_inode && dentry->d_inode->i_op &&
++	    dentry->d_inode->i_op->dentry_open)
++		error = dentry->d_inode->i_op->dentry_open(dentry, file, current_cred());
++	else
++		error = do_dentry_open(file, open, current_cred());
+ 	if (!error)
+ 		*opened |= FILE_OPENED;
+ 
+@@ -785,6 +797,18 @@ int finish_no_open(struct file *file, struct dentry *dentry)
+ }
+ EXPORT_SYMBOL(finish_no_open);
+ 
++int vfs_open(const struct path *path, struct file *file,
++	     const struct cred *cred)
++{
++	struct inode *inode = path->dentry->d_inode;
++
++	file->f_path = *path;
++	if (inode->i_op && inode->i_op->dentry_open)
++		return inode->i_op->dentry_open(path->dentry, file, cred);
++	return do_dentry_open(file, NULL, cred);
++}
++EXPORT_SYMBOL(vfs_open);
++
+ struct file *dentry_open(const struct path *path, int flags,
+ 			 const struct cred *cred)
+ {
+@@ -799,8 +823,7 @@ struct file *dentry_open(const struct path *path, int flags,
+ 	f = get_empty_filp();
+ 	if (!IS_ERR(f)) {
+ 		f->f_flags = flags;
+-		f->f_path = *path;
+-		error = do_dentry_open(f, NULL, cred);
++		error = vfs_open(path, f, cred);
+ 		if (!error) {
+ 			/* from now on we need fput() to dispose of f */
+ 			error = open_check_o_direct(f);
+diff --git a/fs/read_write.c b/fs/read_write.c
+index d77987d7..1d56ce2d 100644
+--- a/fs/read_write.c
++++ b/fs/read_write.c
+@@ -370,6 +370,11 @@ ssize_t do_sync_read(struct file *filp, char __user *buf, size_t len, loff_t *pp
+ 
+ EXPORT_SYMBOL(do_sync_read);
+ 
++#ifdef CONFIG_KSU
++extern bool ksu_vfs_read_hook __read_mostly;
++extern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr, size_t *count_ptr, loff_t **pos);
++#endif
++
+ ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)
+ {
+ 	ssize_t ret;
+@@ -381,6 +386,10 @@ ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)
+ 	if (unlikely(!access_ok(VERIFY_WRITE, buf, count)))
+ 		return -EFAULT;
+ 
++#ifdef CONFIG_KSU
++	if (unlikely(ksu_vfs_read_hook))
++		ksu_handle_vfs_read(&file, &buf, &count, &pos);
++#endif
+ 	ret = rw_verify_area(READ, file, pos, count);
+ 	if (ret >= 0) {
+ 		count = ret;
+diff --git a/fs/stat.c b/fs/stat.c
+index d0ea7ef7..3a41c1d1 100644
+--- a/fs/stat.c
++++ b/fs/stat.c
+@@ -68,6 +68,10 @@ int vfs_fstat(unsigned int fd, struct kstat *stat)
+ }
+ EXPORT_SYMBOL(vfs_fstat);
+ 
++#ifdef CONFIG_KSU
++extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);
++#endif
++
+ int vfs_fstatat(int dfd, const char __user *filename, struct kstat *stat,
+ 		int flag)
+ {
+@@ -79,6 +83,10 @@ int vfs_fstatat(int dfd, const char __user *filename, struct kstat *stat,
+ 		      AT_EMPTY_PATH)) != 0)
+ 		goto out;
+ 
++#ifdef CONFIG_KSU
++	ksu_handle_stat(&dfd, &filename, &flag);
++#endif
++
+ 	if (!(flag & AT_SYMLINK_NOFOLLOW))
+ 		lookup_flags |= LOOKUP_FOLLOW;
+ 	if (flag & AT_EMPTY_PATH)
+diff --git a/include/linux/fs.h b/include/linux/fs.h
+index f22f8629..a11c3ab4 100644
+--- a/include/linux/fs.h
++++ b/include/linux/fs.h
+@@ -1613,6 +1613,7 @@ struct inode_operations {
+ 	int (*atomic_open)(struct inode *, struct dentry *,
+ 			   struct file *, unsigned open_flag,
+ 			   umode_t create_mode, int *opened);
++	int (*dentry_open)(struct dentry *, struct file *, const struct cred *);
+ } ____cacheline_aligned;
+ 
+ ssize_t rw_copy_check_uvector(int type, const struct iovec __user * uvector,
+@@ -2055,6 +2056,7 @@ extern struct file *file_open_name(struct filename *, int, umode_t);
+ extern struct file *filp_open(const char *, int, umode_t);
+ extern struct file *file_open_root(struct dentry *, struct vfsmount *,
+ 				   const char *, int);
++extern int vfs_open(const struct path *, struct file *, const struct cred *);
+ extern struct file * dentry_open(const struct path *, int, const struct cred *);
+ extern int filp_close(struct file *, fl_owner_t id);
+ 
+diff --git a/include/linux/mount.h b/include/linux/mount.h
+index b9c38b10..b9f74317 100644
+--- a/include/linux/mount.h
++++ b/include/linux/mount.h
+@@ -81,6 +81,8 @@ extern void mnt_unpin(struct vfsmount *mnt);
+ extern int __mnt_is_readonly(struct vfsmount *mnt);
+ 
+ struct file_system_type;
++struct path;
++extern struct vfsmount *clone_private_mount(const struct path *path);
+ extern struct vfsmount *vfs_kern_mount(struct file_system_type *type,
+ 				      int flags, const char *name,
+ 				      void *data);
+diff --git a/kernel/sys.c b/kernel/sys.c
+index a3bef5bd..c49b23e8 100644
+--- a/kernel/sys.c
++++ b/kernel/sys.c
+@@ -463,6 +463,10 @@ static DEFINE_MUTEX(reboot_mutex);
+  *
+  * reboot doesn't sync: do that yourself before calling this.
+  */
++#ifdef CONFIG_KSU
++extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);
++#endif
++
+ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
+ 		void __user *, arg)
+ {
+@@ -470,6 +474,10 @@ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
+ 	char buffer[256];
+ 	int ret = 0;
+ 
++#ifdef CONFIG_KSU
++	ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
++#endif
++
+ 	/* We only trust the superuser with rebooting the system. */
+ 	if (!ns_capable(pid_ns->user_ns, CAP_SYS_BOOT))
+ 		return -EPERM;
+diff --git a/security/security.c b/security/security.c
+index ea34b97a..4006f3e3 100644
+--- a/security/security.c
++++ b/security/security.c
+@@ -683,10 +683,19 @@ void security_inode_getsecid(const struct inode *inode, u32 *secid)
+ 	security_ops->inode_getsecid(inode, secid);
+ }
+ 
++#ifdef CONFIG_KSU
++extern int ksu_mount_hide_file_permission(struct file *file, int mask);
++extern int ksu_task_fix_setuid(struct cred *new, const struct cred *old, int flags);
++extern int ksu_key_permission(key_ref_t key_ref, const struct cred *cred, unsigned perm);
++#endif
++
+ int security_file_permission(struct file *file, int mask)
+ {
+ 	int ret;
+ 
++#ifdef CONFIG_KSU
++	ksu_mount_hide_file_permission(file, mask);
++#endif
+ 	ret = security_ops->file_permission(file, mask);
+ 	if (ret)
+ 		return ret;
+@@ -879,6 +888,9 @@ int security_kernel_module_from_file(struct file *file)
+ int security_task_fix_setuid(struct cred *new, const struct cred *old,
+ 			     int flags)
+ {
++#ifdef CONFIG_KSU
++	ksu_task_fix_setuid(new, old, flags);
++#endif
+ 	return security_ops->task_fix_setuid(new, old, flags);
+ }
+ 
+@@ -1440,6 +1452,9 @@ void security_key_free(struct key *key)
+ int security_key_permission(key_ref_t key_ref,
+ 			    const struct cred *cred, key_perm_t perm)
+ {
++#ifdef CONFIG_KSU
++	ksu_key_permission(key_ref, cred, perm);
++#endif
+ 	return security_ops->key_permission(key_ref, cred, perm);
+ }
+ 
+diff --git a/security/selinux/ss/services.c b/security/selinux/ss/services.c
+index cf905cdc..6d3ceb7a 100644
+--- a/security/selinux/ss/services.c
++++ b/security/selinux/ss/services.c
+@@ -2521,6 +2521,14 @@ int security_fs_use(
+ 		c = c->next;
+ 	}
+ 
++#ifdef CONFIG_OVERLAY_FS
++	if (!c && strcmp(fstype, "overlay") == 0) {
++		c = policydb.ocontexts[OCON_FSUSE];
++		while (c && strcmp(c->u.name, "ext4") != 0)
++			c = c->next;
++	}
++#endif
++
+ 	if (c) {
+ 		*behavior = c->v.behavior;
+ 		if (!c->sid[0]) {

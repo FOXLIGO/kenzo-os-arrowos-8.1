@@ -4,6 +4,23 @@ All notable releases, incremental tuning patches, bug fixes, custom kernel build
 
 ---
 
+## v2.0.0 & kernel-v2.0-sukisu-ovl — Rebrand, Modern CA/Emoji/IME, SukiSU-Nova v3.0.0 & Linux 4.0 OverlayFS · 2026-12-21
+
+- **ROM Archive:** `KenzoOS-v2.0-FINAL.zip` (`519,152,376` B / `495.10 MiB`) · SHA-256 `B8264E7F0B476F3437DC4B04F02949363A804CFCB8F4C06610A0597BE6751AD7`
+- **Kernel Archive (SukiSU + OverlayFS):** `Kenzo-OS-Kernel-v2.0-SukiSU-OVL-kenzo-AK3.zip` (`13,212,303` B / `12.60 MiB`) · SHA-256 `B87C58003248B84C9DFAF101E79B6400826BDBD5640C5FDB3F3C417FBE7F45E1`
+- **Kernel Archive (Without SukiSU / Magisk-safe):** `Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip` (`13,148,064` B / `12.54 MiB`) · SHA-256 `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D`
+- **Companion APK (install in `/data/app`):** `SukiSU_Nova_v3.0.0_kenzo.apk` (`12,524,543` B) · SHA-256 `E76AE8006034103162BF854151D5C891AAA8B39ACDF127FEBADB5AC05DC09107`
+- **SukiSU Metamodule:** `Kenzo-OverlayFS-Metamodule-v1.0.zip` (`1,632` B) · SHA-256 `FEB200FD302914E9B7A1E6EC5B847CB8CDF01F1110AEAF5E58A3AB7D4B081F96`
+- **Optional Boot Logo:** `splash_kenzo_os.img` (`11,534,336` B) · SHA-256 `D3E19BACBE5D56F87178A02AC45582135ABBCD75BEE60D6BA80C8044F8596DD5`
+
+### Highlights
+- **Phase A (`patch-v10` baked):** Rebranded `build.prop` (`KenzoOS-v2.0-8.1.0-OPM6.171019.030.H1`, `kenzo_os`), `adreno_idler_active=N` in `init.arrow.rc`, **`113` Mozilla root CA certs** (`ISRG Root X1`/`X2`), **`tzdata2026e`** + `tzlookup.xml`, **`NotoColorEmoji.ttf` `v2.047`** (`10 MB`), pruned `fonts.xml` (`64` families / `63` rare+CJK fonts removed, `4` Devanagari kept, `110` total), deleted `/system/usr/share/vim` & `/system/xbin/vim` (`patch-v12`), `17` unused accents (`Black`/`Blue`/`Teal`/`White` kept), `97` ringtones (`5` kept), `70` notifications (`5` kept), and `19` alarms (`4` kept).
+- **Phase B (`patch-v11` baked):** Rebranded `Settings.apk` (`KENZO OS` header + `33` string files, AOSP `platform` key), replaced `LatinIME` (`36.8 MB`) with **`HeliBoard v4.2`** (`/system/app/HeliBoard/` + `arm64` libs), kept `Trebuchet` & `Cromite WebView 138.0.7204.169`.
+- **Phase C (`Kernel v2.0` baked):** `SukiSU-Ultra` `builtin` (`v3.0.0-4bec532d@builtin`, `KSU_VERSION=30201`, `uapi: 6`), patched `default.prop` (`KenzoOS-v2.0`), Android `8.1`-patched `SukiSU_Nova_v3.0.0_kenzo.apk` (5 unguarded API 29 `Window.set*ContrastEnforced` calls fixed), and backported mainline **Linux `v4.0` `fs/overlayfs/`** + `CONFIG_TMPFS_XATTR=y` (all 4 torture tests passed, fixed `v1` `vfs_rename2+0x2c` NULL deref on `RENAME_EXCHANGE` caught via `ramoops`).
+- **Additional Fixes & Verification:** Added `delete("/system/addon.d/99-magisk.sh");` in `updater-script`, resolved GMS Phenotype `device_idle_constants` truncation (`kenzo_doze.sh`), cleaned `sepolicy.rule` (`Zygisk Next 1.5.3` `nsfs` note harmless on `3.10`), built `Kenzo-OverlayFS-Metamodule-v1.0.zip` for `/system` module mounts (`hosts` `91,982`-line AdBlock live). Verified live on `efb4e900`: **`37s` cold boot**, **`Enforcing`**, **`0` crashes**, `Play Store`/`GMS`/`GSF` restored via `70-gapps.sh` (harmless empty symlink-only `/system/app/LatinIME/lib64/arm64/` dir left behind, no APK). User testing passed!
+
+---
+
 ## v1.2.0 — All-in-One ROM + Baked Kenzo-OS Kernel v1.1 (`ArrowOS-8.1-kenzo-FINAL.zip`) · 2026-12-19
 
 **All-in-One ROM Archive:** `ArrowOS-8.1-kenzo-FINAL.zip` (`534,215,497` bytes / `509.47 MiB`) · SHA-256 `D46438A2862324786E15E8CFE517D76D21184611735ADEF9AB6377E9BF1BB3DC`  

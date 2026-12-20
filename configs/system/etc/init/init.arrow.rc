@@ -212,9 +212,10 @@ on property:sys.io.scheduler=bfq
     write /sys/block/sde/queue/iosched/slice_idle 0
     write /sys/block/dm-0/queue/iosched/slice_idle 0
 
-# Gentle input boost & ZRAM reclaim headroom written by init (avoids qti_init_shell SELinux denial)
+# Gentle input boost, ZRAM reclaim headroom & Adreno smoothness written by init (avoids qti_init_shell SELinux denial)
 on property:sys.post_boot.parsed=1
     write /sys/module/cpu_boost/parameters/input_boost_freq "0:1017600 4:998400"
     write /sys/module/cpu_boost/parameters/input_boost_ms 40
     write /proc/sys/vm/extra_free_kbytes 36864
+    write /sys/module/adreno_idler/parameters/adreno_idler_active N
 
