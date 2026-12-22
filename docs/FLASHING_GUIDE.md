@@ -10,7 +10,7 @@ Grab releases from **[GitHub Releases](https://github.com/FOXLIGO/kenzo-os-arrow
 
 | Archive | Size | SHA-256 | Purpose |
 |---|---|---|---|
-| **`KenzoOS-v2.0-FINAL.zip`** (`v2.0.0`) | `495.10 MiB` | `B8264E7F0B476F3437DC4B04F02949363A804CFCB8F4C06610A0597BE6751AD7` | **All-in-One ROM + Kernel v2.0 (`SukiSU + OverlayFS`)** |
+| **`KenzoOS-v2.0.1-FINAL.zip`** (`v2.0.1`) | `495.20 MiB` | `CE80DBBB52E170CE733438773EB99E18A68AEA2CE9FF7EF6D1DAB27769D6F8D3` | **All-in-One ROM + Kernel v2.1 (`SukiSU + OVL + FQ_CODEL`)** |
 | **`Kenzo-OS-Kernel-v2.0-SukiSU-OVL-kenzo-AK3.zip`** | `12.60 MiB` | `B87C58003248B84C9DFAF101E79B6400826BDBD5640C5FDB3F3C417FBE7F45E1` | Standalone Kernel **WITH** SukiSU + Linux 4.0 OverlayFS |
 | **`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`** | `12.54 MiB` | `FA6A352F159655FB8699D2FE86A90B0FADA8FA1B4F492D29F9EBFF93C403B84D` | Standalone Kernel **WITHOUT** SukiSU (Magisk-safe / non-root) |
 | **`SukiSU_Nova_v3.0.0_kenzo.apk`** | `11.94 MiB` | `E76AE8006034103162BF854151D5C891AAA8B39ACDF127FEBADB5AC05DC09107` | Android `8.1`-patched root manager (install in `/data/app`) |

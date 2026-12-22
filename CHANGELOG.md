@@ -4,6 +4,13 @@ All notable releases, incremental tuning patches, bug fixes, custom kernel build
 
 ---
 
+## v2.0.1 — Final All-in-One Wrap-Up (`KenzoOS-v2.0.1-FINAL.zip` + Baked `Kernel v2.1`) · 2026-12-23
+- **ROM Archive (`Latest`):** `KenzoOS-v2.0.1-FINAL.zip` (`519,253,129` B / `495.20 MiB`) · SHA-256 `CE80DBBB52E170CE733438773EB99E18A68AEA2CE9FF7EF6D1DAB27769D6F8D3`
+- **Built-In Kernel:** `Kenzo-OS Kernel v2.1` (`boot_v2_1.img`, `12,011,520` B, SHA-256 `04DDADD81B18A5B012536E0130E3C683BDBA88065E157BDA052B5E5FBBBBB09F`) — includes **`CONFIG_NET_SCH_FQ_CODEL=y`** and **4-line native Android `8.1` `rules.c` fix**.
+- **Live Verified (`efb4e900`):** `63s` TWRP dirty flash (`RC=0`), **`31.7s` cold boot**, `KenzoOS-v2.0.1-8.1.0-OPM6.171019.030.H1`, `Enforcing`, `FQ_CODEL` + `OverlayFS` active, `0` crashes.
+
+---
+
 ## kernel-v2.1-sukisu-ovl — Native Android 8.1 `rules.c` Fix, `FQ_CODEL` & Public Kernel Repo · 2026-12-21
 - **Kernel Archive:** `Kenzo-OS-Kernel-v2.1-SukiSU-OVL-kenzo-AK3.zip` (`13,215,250` B / `12.60 MiB`) · SHA-256 `58C108A5793776DE0077737BBAC2602A8BCF684059257FD04A4AE8DFE16FBAF1`
 - **Public Kernel Source Repo:** https://github.com/FOXLIGO/android_kernel_xiaomi_msm8956 (`kenzo-os`, `kenzo-os-sukisu-ovl`, `kenzo-os-v2.1`)

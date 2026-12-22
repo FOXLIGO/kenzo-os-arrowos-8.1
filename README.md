@@ -7,12 +7,12 @@
 
 [![Device](https://img.shields.io/badge/Device-Xiaomi%20Redmi%20Note%203%20(kenzo%2Fkate)-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)](docs/FLASHING_GUIDE.md)
 [![Android](https://img.shields.io/badge/Android-8.1.0%20Oreo-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#)
-[![ROM](https://img.shields.io/badge/ROM-v2.0%20(495.1%20MiB)-success?style=for-the-badge&logo=github)](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.0)
+[![ROM](https://img.shields.io/badge/ROM-v2.0.1%20(495.2%20MiB)-success?style=for-the-badge&logo=github)](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.1)
 [![Kernel](https://img.shields.io/badge/Kernel-3.10.108%20(SukiSU%20%7C%20Clean)-blueviolet?style=for-the-badge)](kernel/README.md)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/FOXLIGO/kenzo-os-arrowos-8.1/validate.yml?branch=main&style=for-the-badge&label=CI%20Validation)](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/actions/workflows/validate.yml)
 
-[**Download ROM v2.0**](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.0) · [**Kernel v2.0 (SukiSU+OVL)**](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v2.0-sukisu-ovl) · [**Kernel v1.1 (No SukiSU)**](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v1.1) · [**Docs**](docs/ARCHITECTURE.md) · [**Changelog**](CHANGELOG.md)
+[**Download ROM v2.0.1**](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.1) · [**Kernel v2.0 (SukiSU+OVL)**](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v2.0-sukisu-ovl) · [**Kernel v1.1 (No SukiSU)**](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v1.1) · [**Docs**](docs/ARCHITECTURE.md) · [**Changelog**](CHANGELOG.md)
 
 </div>
 
@@ -22,7 +22,7 @@
 
 | What you want | File to download | Size | Notes |
 |---|---|---|---|
-| **Full All-in-One ROM (Recommended)** | **[`KenzoOS-v2.0-FINAL.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.0)** | `495.1 MiB` | Slim ROM + Phase A/B/C + **Kernel v2.0 (SukiSU-Nova + Linux 4.0 OverlayFS)** built in |
+| **Full All-in-One ROM (Recommended)** | **[`KenzoOS-v2.0.1-FINAL.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.1)** | `495.2 MiB` | Slim ROM + Phase A/B/C + **Kernel v2.1 (`SukiSU + OVL + FQ_CODEL + Native 8.1 Fix`)** built in |
 | **Kernel WITH SukiSU + OverlayFS (`v2.1`, Latest)** | **[`Kenzo-OS-Kernel-v2.1-SukiSU-OVL-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v2.1-sukisu-ovl)** | `12.6 MiB` | `SukiSU-Nova v3.0.0` + Linux `v4.0` `overlayfs` + **`FQ_CODEL`** + native `8.1` `rules.c` fix ([source repo](https://github.com/FOXLIGO/android_kernel_xiaomi_msm8956)) |
 | **Kernel WITHOUT SukiSU (Magisk-safe)** | **[`Kenzo-OS-Kernel-v1.1-kenzo-AK3.zip`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/kernel-v1.1)** | `12.5 MiB` | Clean `-O2` / `Westwood+` / `WireGuard` kernel for **Magisk** or non-root users |
 | **Root Manager App (for SukiSU)** | **[`SukiSU_Nova_v3.0.0_kenzo.apk`](https://github.com/FOXLIGO/kenzo-os-arrowos-8.1/releases/tag/v2.0.0)** | `11.9 MiB` | Android `8.1`-patched manager — **install normally** (do *not* put in `/system/app`) |
