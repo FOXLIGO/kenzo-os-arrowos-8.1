@@ -4,6 +4,20 @@ All notable releases, incremental tuning patches, bug fixes, custom kernel build
 
 ---
 
+## v2.0.2 & kernel-v2.2-sukisu-ovl — Offline Charging Fix, One UI 9 Charger, Panic Fixes & Runtime Tuning · 2026-12-30
+- **ROM Archive (`Latest`):** `KenzoOS-v2.0.2-FINAL.zip` (`519,604,456` B / `495.53 MiB`) · SHA-256 `A72D062ACAE1B67844761D10114DB8E9D0FAB993571053D8C05977709ECEFFCC`
+- **Kernel Archive:** `Kenzo-OS-Kernel-v2.2-sukisu-ovl-oneui9.zip` (`13,181,219` B / `12.57 MiB`) · SHA-256 `48D40A2B9B3C80F615ACB378013A8BF50AA4B66B9EB7CC569A795321BA6060B7`
+- **Clean Non-`-dirty` Kernel v2.2 (`3.10.108-Kenzo-OS-g14f6c572`, tag `kenzo-os-v2.2` on `FOXLIGO/android_kernel_xiaomi_msm8956`):**
+  - **Offline Charging Fix (`qpnp-power-on.c` + `fs/proc/cmdline.c`):** Detects cold USB/PON1 boot without KPD power key and appends `androidboot.mode=charger` safely (0% brick risk, `aboot` untouched).
+  - **`sound_control` NULL Guards (`sound/soc/codecs/wcd9335.c`):** Added `!sound_control_codec_ptr` guards to all 6 `headphone`/`mic`/`speaker` `show`/`store` handlers.
+  - **Screen-Off Panic Fix (`drivers/leds/trigger/ledtrig-backlight.c`):** Guarded `fb_event->data` NULL dereference on `FB_EVENT_SUSPEND`.
+- **Master `boot.img` (One UI 9 HD Offline Charger Ramdisk):**
+  - Row-interleaved `720x2200` `battery_scale.png` (`P`, `Frames=10`), `battery_fail.png`, 2x-height `font_percent.png` (8-bit `L`), `animation.txt` (LF), and AOSP `/sbin/charger`.
+- **Baked Runtime Scripts (`configs/scripts/` → `/data/adb/service.d/`, `0755`, LF):**
+  - `kenzo_tune.sh` (Snapdragon 650 cool `interactive` governor idling at `400 MHz`, LZ4 ZRAM `swappiness=70` / `page-cluster=0` / `vfs_cache_pressure=100` / `dirty_background_ratio=5`, `westwood` TCP, guarded `default_qdisc`, Boeffla wakelock blocklist, KCAL, Sound Control), `kenzo_doze.sh`, `kenzo_gpu.sh`.
+
+---
+
 ## v2.0.1 — Final All-in-One Wrap-Up (`KenzoOS-v2.0.1-FINAL.zip` + Baked `Kernel v2.1`) · 2026-12-23
 - **ROM Archive (`Latest`):** `KenzoOS-v2.0.1-FINAL.zip` (`519,253,129` B / `495.20 MiB`) · SHA-256 `CE80DBBB52E170CE733438773EB99E18A68AEA2CE9FF7EF6D1DAB27769D6F8D3`
 - **Built-In Kernel:** `Kenzo-OS Kernel v2.1` (`boot_v2_1.img`, `12,011,520` B, SHA-256 `04DDADD81B18A5B012536E0130E3C683BDBA88065E157BDA052B5E5FBBBBB09F`) — includes **`CONFIG_NET_SCH_FQ_CODEL=y`** and **4-line native Android `8.1` `rules.c` fix**.
